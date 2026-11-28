@@ -19,5 +19,6 @@ groupdel security-cam || true
 if [ "$1" == purge ] ; then
   rm -r /var/log/tomcat11
   rm -r /var/lib/tomcat11
+  rm -rf /etc/systemd/system/tomcat11.service.d
 fi
 

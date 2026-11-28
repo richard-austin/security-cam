@@ -198,6 +198,7 @@ class MediaServer {
                         recordAAC.release()
                     } catch (Exception ignored) {
                     }
+                    Thread.sleep(5000) // Wait 5 seconds to retry connect
                 }
             }
             Thread.sleep(2000) // Thread will now safely reach here and retry

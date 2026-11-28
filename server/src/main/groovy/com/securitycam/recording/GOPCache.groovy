@@ -34,6 +34,13 @@ class GOPCache {
             } else {
                 if (packetIndex >= this.cacheLength) {
                     logService.cam.error("GOPCache length exceeded (" + this.cacheLength + ")")
+                    // Must be something wrong on the input feed, start again
+                    for (int i = 0; i < packetIndex; ++i) {
+                        freePacket(cache[i])
+                        cache[i] = null
+                    }
+                    packetIndex = 0
+                    hasKeyFrame = false
                 }
                 freePacket(pkt)
             }
