@@ -112,6 +112,12 @@ dependencies {
     runtimeOnly 'org.bytedeco:ffmpeg:8.1.2-1.5.14:linux-x86_64'
 
  //   runtimeOnly("org.springframework.boot:spring-boot-properties-migrator")
+
+// Source: https://mvnrepository.com/artifact/io.github.webtransport4j/webtransport4j
+    implementation("io.github.webtransport4j:webtransport4j:0.3.0")
+    // Netty HTTP/3 codec (for WebTransport Extended CONNECT framing)
+  //  implementation 'io.netty:netty-codec-http3'
+
 }
 
 bootRun {

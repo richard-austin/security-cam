@@ -13,9 +13,11 @@ export class UniStreamWebTransportClient {
       options.serverCertificateHashes = [{ algorithm: 'sha-256', value: binaryHash }];
     }
 
-    this.transport = new WebTransport(this.url, options);
+    const url = this.url.replace("ws/stream", "stream").replace("ws://", "https://");
+    console.log(url);
+    this.transport = new WebTransport(url, options);
     await this.transport.ready;
-    this.readIncomingUniStreams();
+    await this.readIncomingUniStreams();
   }
 
   /**
@@ -41,8 +43,9 @@ export class UniStreamWebTransportClient {
     try {
       while (true) {
         const { value: stream, done } = await reader.read();
-        if (done) break;
-        this.consumeUniStream(stream).catch(console.error);
+        if (done)
+          break;
+        await this.consumeUniStream(stream).catch(console.error);
       }
     } finally {
       reader.releaseLock();
@@ -69,6 +72,7 @@ export class UniStreamWebTransportClient {
         offset += chunk.byteLength;
       }
       this.onMessage(fullMessage);
+
     } finally {
       reader.releaseLock();
     }

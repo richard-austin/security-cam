@@ -154,6 +154,7 @@ class VideoFeeder {
       }
       return out;
     }
+    console.log("pkt len: "+data.byteLength);
 
     if (!this.started) {
       let array = data;
@@ -178,7 +179,7 @@ class VideoFeeder {
 
   setUpWebTransportConnection() {
     this.webTransportClient = new UniStreamWebTransportClient(this.url, this.onStreamMessage)
-    this.webTransportClient.connect("k/lEsq2qbvC+hWNSgMFhoNrqTL9T8I3ggXt8u3hH8Cc=").then(() => {
+    this.webTransportClient.connect("Iu7SXJc0v9On5hyqDtZZUH/sdgZubRNbr9UDRAgmulU=").then(() => {
       console.log("Connected");
     });
   }
