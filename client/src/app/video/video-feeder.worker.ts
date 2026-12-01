@@ -154,7 +154,6 @@ class VideoFeeder {
       }
       return out;
     }
-    console.log("pkt len: "+data.byteLength);
 
     if (!this.started) {
       let array = data;

@@ -16,7 +16,7 @@ addEventListener('message', ({data}) => {
     // @ts-ignore
     if (typeof AudioDecoder !== 'undefined') {
       audioFeeder = new AudioWorker(data.url);
-      audioFeeder.setUpWSConnection();
+      audioFeeder.setUpWebTransportConnection().then();
     } else {
       let sub = timer(1000).subscribe(() => {
         sub.unsubscribe();
@@ -49,6 +49,7 @@ class AudioWorker {
   private readonly url!: string;
   private timeout!: NodeJS.Timeout;
   private ws!: WebSocket;
+  private webTransport!: WebTransport;
   private noRestart: boolean = false;
   private started = false;
 
@@ -102,6 +103,53 @@ class AudioWorker {
     };
   }
 
+  async setUpWebTransportConnection() {
+    const options: WebTransportOptions = {};
+    const certHashBase64 = "Iu7SXJc0v9On5hyqDtZZUH/sdgZubRNbr9UDRAgmulU="
+    if (certHashBase64) {
+      const binaryHash = Uint8Array.from(atob(certHashBase64), (c) => c.charCodeAt(0));
+      options.serverCertificateHashes = [{algorithm: 'sha-256', value: binaryHash}];
+    }
+
+    const url = this.url.replace("ws/stream", "stream").replace("ws://", "https://");
+    console.log(url);
+    this.webTransport = new WebTransport(url, options);
+    await this.webTransport.ready;
+
+    const reader = this.webTransport.datagrams.readable.getReader();
+
+    try {
+      while (true) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        if (!this.started) {
+          let array = new Uint8Array(value)
+          if (array[0] === 9) {
+            let decoded_arr = array.slice(1);
+            let audioInfo = JSON.parse(this.Utf8ArrayToStr(decoded_arr));
+            this.config.codec = audioInfo.codec_name == "aac" ? "mp4a.40.2" : "alaw";
+            this.config.sampleRate = parseInt(audioInfo.sample_rate);
+            this.audioDecoder.configure(this.config);
+            console.log('first audio packet with codec data: ' + this.config.codec+" sample rate: "+this.config.sampleRate);
+            this.started = true;
+          } else
+            console.error("No audio codec was found")
+        } else {
+          // @ts-ignore
+          const eac = new EncodedAudioChunk({
+            type: 'key',
+            timestamp: (performance.now()) * 1000,
+            duration: 1,
+            data: value,
+          });
+          this.audioDecoder.decode(eac)
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
   resetTimeout = () => {
     clearTimeout(this.timeout);
     this.timeout = setTimeout(() => {
@@ -123,6 +171,8 @@ class AudioWorker {
       this.audioDecoder.close();
     if (this.ws)
       this.ws.close();
+    if(this.webTransport)
+      this.webTransport.close();
   }
 
   Utf8ArrayToStr(array: Uint8Array): string {

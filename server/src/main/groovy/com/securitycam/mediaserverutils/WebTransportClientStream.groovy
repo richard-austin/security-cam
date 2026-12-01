@@ -43,10 +43,11 @@ class WebTransportClientStream {
                             if (err == null) {
                                 stream.write(data).whenComplete((res, writeErr) -> {
                                     if (writeErr != null) {
-                                         logService.cam.error("   ❌ Failed to write to server uni stream", writeErr);
+                                         logService.cam.error("   ❌ Failed to write to server uni stream", writeErr)
                                     }
                                     stream.close()
-                                });
+                                    running = false
+                                })
                             }
                             else {
                                 logService.cam.error("   ❌ Failed to create server-initiated unidirectional stream $err")
