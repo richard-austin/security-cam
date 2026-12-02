@@ -1,6 +1,7 @@
 package com.securitycam.mediaserverutils
 
 import com.securitycam.services.LogService
+import io.github.webtransport4j.api.WebTransportSession
 import org.springframework.web.socket.WebSocketSession
 
 class Stream {
@@ -11,7 +12,7 @@ class Stream {
     private isAudio
     private LogService logService
 
-    Map<WebSocketSession, ClientStream> clients
+    Map<Object, IClientStream> clients
     Stream(String suuid, String codecString, boolean isAudio, LogService logService) {
         this.logService = logService
         this.isAudio = isAudio
@@ -27,13 +28,24 @@ class Stream {
         }
     }
 
+    void addClient(WebTransportSession session) {
+        if (!clients.containsKey(session)) {
+            clients.put(session, new WebTransportClientStream(session, cache, codecString, logService))
+        }
+    }
     void removeClient(WebSocketSession session) {
-        ClientStream stream = clients.get(session)
-
+        IClientStream stream = clients.get(session)
         stream.close()
         clients.remove(session)
     }
 
+    void removeClient(WebTransportSession session) {
+        if(clients.containsKey(session)) {
+            def stream = clients.get(session)
+            stream.close()
+            clients.remove(session)
+        }
+    }
     /**
      * put for video
      * @param pkt

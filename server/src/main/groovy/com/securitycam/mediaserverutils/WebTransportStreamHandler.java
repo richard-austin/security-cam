@@ -23,7 +23,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(WebTransportStreamHandler.class);
     private LogService logService = null;
-    Map<String, WebTransportDispatchStream> streams = new ConcurrentHashMap<>();
+    Map<String, Stream> streams = new ConcurrentHashMap<>();
 
     private static final int DEFAULT_MAX_DELAYED_TASKS = 64;
     private static final ScheduledExecutorService SHARED_DELAY_SCHEDULER = Executors.newScheduledThreadPool(Math.min(2, Math.max(1, Runtime.getRuntime().availableProcessors())), r -> {
@@ -115,7 +115,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     public void onSessionReady(@NonNull WebTransportSession session) {
         logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
         String suuid = getSuuid(session.path());
-        WebTransportDispatchStream wtds = streams.get(suuid);
+        Stream wtds = streams.get(suuid);
         if(wtds != null)
             wtds.addClient(session);
     }
@@ -123,7 +123,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     @Override
     public void onSessionClosed(@NonNull WebTransportSession session) {
         String suuid = getSuuid(session.path());
-        WebTransportDispatchStream wtds = streams.get(suuid);
+        Stream wtds = streams.get(suuid);
         wtds.removeClient(session);
         try {
             session.drain();
@@ -154,12 +154,12 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
     public void addStream(String suuid, String codecString) {
         if(!streams.containsKey(suuid))
-            streams.put(suuid, new WebTransportDispatchStream(suuid, codecString, false, logService));
+            streams.put(suuid, new Stream(suuid, codecString, false, logService));
     }
 
     public void addAudioStream(String suuid, String json) {
         if(!streams.containsKey(suuid))
-            streams.put(suuid, new WebTransportDispatchStream(suuid, json, true, logService));
+            streams.put(suuid, new Stream(suuid, json, true, logService));
     }
 
     /**

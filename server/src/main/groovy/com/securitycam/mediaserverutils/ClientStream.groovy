@@ -7,7 +7,7 @@ import org.springframework.web.socket.WebSocketSession
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class ClientStream {
+class ClientStream implements IClientStream{
     WebSocketSession session
     PacketQueue queue
 

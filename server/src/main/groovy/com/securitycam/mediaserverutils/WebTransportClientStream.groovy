@@ -6,7 +6,7 @@ import io.github.webtransport4j.api.WebTransportSession
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class WebTransportClientStream {
+class WebTransportClientStream implements IClientStream{
     WebTransportSession session
     PacketQueue queue
 
