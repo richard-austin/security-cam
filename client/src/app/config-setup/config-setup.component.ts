@@ -397,7 +397,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
 
         if (isDevMode()) {  // Development mode
           stream.media_server_input_uri = "http://localhost:8080/live/stream?suuid=cam" + camNum + "-stream" + streamNum;
-          stream.uri = "ws://localhost:8080/ws/stream?suuid=cam" + camNum + "-stream" + streamNum;
+          stream.uri = "https://localhost:8080/stream?suuid=cam" + camNum + "-stream" + streamNum;
           if (stream.netcam_uri === '')
             stream.netcam_uri = 'rtsp://';
 
@@ -429,7 +429,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
           }
         } else {  // Production mode
           stream.media_server_input_uri = "http://localhost:8085/live/stream?suuid=cam" + camNum + "-stream" + streamNum;
-          stream.uri = "/ws/stream?suuid=cam" + camNum + "-stream" + streamNum;
+          stream.uri = "/stream?suuid=cam" + camNum + "-stream" + streamNum;
           if (stream.netcam_uri === '')
             stream.netcam_uri = 'rtsp://';
           if (camera.recordingStream !== 'none' && camera.recordingStream === streamKey) {

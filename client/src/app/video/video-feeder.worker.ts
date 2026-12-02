@@ -12,7 +12,11 @@ addEventListener('message', ({data}) => {
 
     if (typeof VideoDecoder !== 'undefined') {
       videoFeeder = new VideoFeeder(data.url, h264HardwareDecoding)
-      videoFeeder.setUpWebTransportConnection();
+      const url: string = data.url;
+      if(url.startsWith("http"))
+        videoFeeder.setUpWebTransportConnection();
+      else
+        videoFeeder.setUpWebsocketConnection();
       videoFeeder.setupDecoder();
     } else {
       let sub = timer(1000).subscribe(() => {

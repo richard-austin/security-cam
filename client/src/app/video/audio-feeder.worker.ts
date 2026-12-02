@@ -2,21 +2,18 @@
 
 import {timer} from "rxjs";
 
-//
-// Notes:-
-//  Audio latency is increased in ffmpeg when video is present (even if the video and audio output streams are separate but
-//  under the same tee pseudo muxer) because ffmpeg is keeping the AV timestamps in line.
-//  I tested with only an audio stream, and the audio latency was then the same as with the RTSPToWebRTC demo, otherwise
-//  with video too, there is an increase in this latency by a fraction of a second.
-// See also notes in audio-stream.ts
-//
 let audioFeeder: AudioWorker;
 addEventListener('message', ({data}) => {
   if (data.url) {
+    console.log("url = "+data.url)
     // @ts-ignore
     if (typeof AudioDecoder !== 'undefined') {
-      audioFeeder = new AudioWorker(data.url);
-      audioFeeder.setUpWebTransportConnection().then();
+      const url: string = data.url;
+      audioFeeder = new AudioWorker(url);
+      if(url.startsWith("http")) // Or https
+        audioFeeder.setUpWebTransportConnection().then();
+      else
+        audioFeeder.setUpWSConnection();
     } else {
       let sub = timer(1000).subscribe(() => {
         sub.unsubscribe();
@@ -111,9 +108,7 @@ class AudioWorker {
       options.serverCertificateHashes = [{algorithm: 'sha-256', value: binaryHash}];
     }
 
-    const url = this.url.replace("ws/stream", "stream").replace("ws://", "https://");
-    console.log(url);
-    this.webTransport = new WebTransport(url, options);
+    this.webTransport = new WebTransport(this.url, options);
     await this.webTransport.ready;
 
     const reader = this.webTransport.datagrams.readable.getReader();

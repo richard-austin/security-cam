@@ -19,7 +19,7 @@ class RawWebSocketConfig implements WebSocketConfigurer {
     @Override
     void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         // Match the static base path before the '?' query character
-        registry.addHandler(mediaStreamHandler, "/ws/stream")
+        registry.addHandler(mediaStreamHandler, "/stream")
                 .setAllowedOrigins("*")
     }
 }

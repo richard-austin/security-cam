@@ -54,7 +54,7 @@ class MediaServer {
         this.mediaStreamHandler = mediaStreamHandler
         this.webTransport = webTransport
         this.webTransportHandler = webTransport.getServer().getHandler("/stream") as WebTransportStreamHandler
-        this.webTransportHandler.setLogger(logService);
+        this.webTransportHandler.setLogger(logService)
         this.config = config
         avformat.avformat_network_init()
         memoryTrimTimer = new Timer()
@@ -115,8 +115,9 @@ class MediaServer {
                     started = true
 
                     avData = getAVData(grabber)
-                   // mediaStreamHandler.addStream(camStreamId, avData.codecString)
+
                     webTransportHandler.addStream(camStreamId, avData.codecString)
+                    mediaStreamHandler.addStream(camStreamId, avData.codecString)
 
                     inputAudioCodecName = avData.inputAudioCodecName
 
@@ -131,13 +132,13 @@ class MediaServer {
                         recordAAC.start(avData.inputFormatContext)
                         AudioData ad = new AudioData(avData)
                         String json = ad.toJSON()
-                        //mediaStreamHandler.addAudioStream(camStreamId + "a", json)
+                        mediaStreamHandler.addAudioStream(camStreamId + "a", json)
                         webTransportHandler.addAudioStream(camStreamId+"a", json)
                     } else if (avData.inputAudioCodecName == "pcm_alaw") {
                         AudioData ad = new AudioData(avData)
                         String json = ad.toJSON()
 
-                        //mediaStreamHandler.addAudioStream(camStreamId + "a", json)
+                        mediaStreamHandler.addAudioStream(camStreamId + "a", json)
                         webTransportHandler.addAudioStream(camStreamId+"a", json)
                     }
                     // Add recorder if enabled in the config
@@ -165,12 +166,12 @@ class MediaServer {
                                                 recordAAC.recordPacket(clonedPacket)
                                                 byte[] aacArray = aacOutputStream.toByteArray()
                                                 if (aacArray.length > 0) {
-                                                   // mediaStreamHandler.sendPacket(camStreamId + "a", aacArray)
+                                                    mediaStreamHandler.sendPacket(camStreamId + "a", aacArray)
                                                     webTransportHandler.sendPacket(camStreamId+"a", aacArray)
                                                 }
                                                 aacOutputStream.reset()
                                             } else if (avData.inputAudioCodecName == 'pcm_alaw') {
-                                               // mediaStreamHandler.sendPacket(camStreamId + "a", buffer)
+                                                mediaStreamHandler.sendPacket(camStreamId + "a", buffer)
                                                 webTransportHandler.sendPacket(camStreamId+"a", buffer)
                                             }
                                         }
@@ -178,7 +179,7 @@ class MediaServer {
                                         av_packet_free(clonedPacket) // Always free native clones to avoid memory leaks
                                     }
                                 } else if (streamIndex == avData.videoStreamIndex) {
-                                   // mediaStreamHandler.sendPacket(camStreamId, buffer, (packet.flags() & AV_PKT_FLAG_KEY) != 0)
+                                    mediaStreamHandler.sendPacket(camStreamId, buffer, (packet.flags() & AV_PKT_FLAG_KEY) != 0)
                                     webTransportHandler.sendPacket(camStreamId, buffer, (packet.flags() & AV_PKT_FLAG_KEY) != 0)
                                 }
 

@@ -31,6 +31,7 @@ class MediaFeeder {
   isStalled: boolean = false;
   protected _noAudio: boolean = false;
   audioLatencyOverrun: boolean = false;
+  private useWebTransport: boolean = true;
 
 
   constructor() {
@@ -84,17 +85,18 @@ class MediaFeeder {
       this.resetTimout();
       let getUrl = window.location;
       let baseUrl = getUrl.protocol + '//' + getUrl.host + '/' + getUrl.pathname.split('/')[1];
+      let url = this.stream.uri;
 
-      let url = this.stream.uri.startsWith('http:') || this.stream.uri.startsWith('https:') || this.stream.uri.startsWith('ws:')
-        ?  // Absolute url
-        this.stream.uri
-          .replace('https', 'wss') // Change https to wss
-          .replace('http', 'ws')  // or change http to ws
-        :  // Relative uri
-        baseUrl.substring(0, baseUrl.length - 1) // Remove trailing /
-          .replace('https', 'wss') // Change https to wss
-          .replace('http', 'ws')  // or change http to ws
-        + this.stream.uri;
+      if (!this.useWebTransport) {
+        url = url.startsWith('https:')
+          ?  // Absolute url (dev mode)
+          this.stream.uri
+            .replace('https', 'ws') // Change https to wss
+          :  // Relative uri (production mode)
+          baseUrl.substring(0, baseUrl.length - 1) // Remove trailing /
+            .replace('https', 'wss') // Change https to wss
+          + this.stream.uri;
+      }
 
       const videoTrack = new MediaStreamTrackGenerator({kind: 'video'});
       const videoWriter = videoTrack.writable.getWriter();

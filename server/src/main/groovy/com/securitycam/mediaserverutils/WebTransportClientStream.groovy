@@ -2,7 +2,6 @@ package com.securitycam.mediaserverutils
 
 import com.securitycam.services.LogService
 import io.github.webtransport4j.api.WebTransportSession
-import io.github.webtransport4j.api.WebTransportStream
 
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
