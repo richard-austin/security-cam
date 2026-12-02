@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.*;
 
-import static io.github.webtransport4j.api.StreamPriority.MAX_URGENCY;
-
 /**
  * Handler for testing WebTransport protocol features.
  */
@@ -26,7 +24,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     Map<String, Stream> streams = new ConcurrentHashMap<>();
 
     private static final int DEFAULT_MAX_DELAYED_TASKS = 64;
-    private static final ScheduledExecutorService SHARED_DELAY_SCHEDULER = Executors.newScheduledThreadPool(Math.min(2, Math.max(1, Runtime.getRuntime().availableProcessors())), r -> {
+    private static final ScheduledExecutorService SHARED_DELAY_SCHEDULER = Executors.newScheduledThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors(), 1, 2), r -> {
         Thread t = new Thread(r, "wt-test-delay-worker");
         t.setDaemon(true);
         return t;
