@@ -1,6 +1,6 @@
 package com.securitycam.mediaserverutils;
 
-import com.securitycam.services.LogService;
+import com.securitycam.beans.Streams;
 import io.github.webtransport4j.api.*;
 import io.github.webtransport4j.server.WebTransportConfig;
 import org.jspecify.annotations.NonNull;
@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Map;
+
 import java.util.Queue;
 import java.util.concurrent.*;
 
@@ -20,8 +20,7 @@ import java.util.concurrent.*;
 public class WebTransportStreamHandler implements WebTransportHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(WebTransportStreamHandler.class);
-    private LogService logService = null;
-    Map<String, Stream> streams = new ConcurrentHashMap<>();
+    Streams streams;
 
     private static final int DEFAULT_MAX_DELAYED_TASKS = 64;
     private static final ScheduledExecutorService SHARED_DELAY_SCHEDULER = Executors.newScheduledThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors(), 1, 2), r -> {
@@ -35,10 +34,6 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     private final int maxDelayedTasks;
     // CONNECT stream IDs can repeat across connections; retain the owning session as the key.
     private final ConcurrentHashMap<WebTransportSession, WebTransportStreamHandler.AckStreamState> sessionAckStreams = new ConcurrentHashMap<>();
-
-    public void setLogger(LogService logService) {
-        this.logService = logService;
-    }
 
     private static final class AckStreamState {
         private final CompletableFuture<WebTransportStream> stream = new CompletableFuture<>();
@@ -86,7 +81,8 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     /**
      * Default constructor using shared scheduler and configured max delayed tasks.
      */
-    public WebTransportStreamHandler() {
+    public WebTransportStreamHandler(Streams streams) {
+        this.streams = streams;
         this(SHARED_DELAY_SCHEDULER, WebTransportConfig.getInt("webtransport4j.test.handler.max_delayed_tasks", DEFAULT_MAX_DELAYED_TASKS));
     }
 
@@ -96,7 +92,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
      * @param delayScheduler  dedicated scheduler for delayed tasks
      * @param maxDelayedTasks maximum concurrent delayed tasks admitted
      */
-    public WebTransportStreamHandler(ScheduledExecutorService delayScheduler, int maxDelayedTasks) {
+    private  WebTransportStreamHandler(ScheduledExecutorService delayScheduler, int maxDelayedTasks) {
         this.delayScheduler = delayScheduler;
         this.maxDelayedTasks = maxDelayedTasks;
         this.delayAdmissionSemaphore = new Semaphore(maxDelayedTasks);
@@ -113,16 +109,13 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     public void onSessionReady(@NonNull WebTransportSession session) {
         logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
         String suuid = getSuuid(session.path());
-        Stream wtds = streams.get(suuid);
-        if(wtds != null)
-            wtds.addClient(session);
+        streams.addClient(session, suuid);
     }
 
     @Override
     public void onSessionClosed(@NonNull WebTransportSession session) {
         String suuid = getSuuid(session.path());
-        Stream wtds = streams.get(suuid);
-        wtds.removeClient(session);
+        streams.removeClient(session, suuid);
         try {
             session.drain();
         }
@@ -148,30 +141,6 @@ public class WebTransportStreamHandler implements WebTransportHandler {
         session.createUniStream().thenAccept(ackStream -> {
             ackStream.writeText(replyText).thenRun(ackStream::close);
         });
-    }
-
-    public void addStream(String suuid, String codecString) {
-        if(!streams.containsKey(suuid))
-            streams.put(suuid, new Stream(suuid, codecString, false, logService));
-    }
-
-    public void addAudioStream(String suuid, String json) {
-        if(!streams.containsKey(suuid))
-            streams.put(suuid, new Stream(suuid, json, true, logService));
-    }
-
-    /**
-     * sendPacket for video
-     */
-    public void sendPacket(String suuid, byte[] packetData, boolean isKeyFrame) {
-        streams.get(suuid).put(packetData, isKeyFrame);
-    }
-
-    /**
-     *   sendPacket for audio
-     */
-    public void sendPacket(String suuid, byte[] packetData) {
-        streams.get(suuid).put(packetData);
     }
     private static String getSuuid(String uri) {
         if (uri == null) return null;

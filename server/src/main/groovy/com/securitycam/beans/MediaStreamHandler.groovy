@@ -7,59 +7,28 @@ import org.springframework.stereotype.Component
 import org.springframework.web.socket.CloseStatus
 import org.springframework.web.socket.WebSocketSession
 import org.springframework.web.socket.handler.BinaryWebSocketHandler
-import java.util.concurrent.ConcurrentHashMap
 
 @Component
 class MediaStreamHandler extends BinaryWebSocketHandler {
     LogService logService
     // Global registry mapping suuid -> Set of listening browser sessions
-    Map<String, Stream> streams
-
+    Streams streams
     @Autowired
-    MediaStreamHandler(LogService logService) {
+    MediaStreamHandler(LogService logService, Streams streams) {
+        this.streams = streams
         this.logService = logService
-        streams = new ConcurrentHashMap<>()
     }
 
     @Override
     void afterConnectionEstablished(WebSocketSession session) throws Exception {
         String suuid = getSuuid(session)
-        Stream stream = streams.get(suuid)
-        if(stream != null)
-            stream.addClient(session)
-    }
-
-    void addStream(String suuid, String codecString) {
-        if(!streams.containsKey(suuid))
-            streams.put(suuid, new Stream(suuid, codecString, false, logService))
-    }
-
-    void addAudioStream(String suuid, String json) {
-        if(!streams.containsKey(suuid))
-            streams.put(suuid, new Stream(suuid, json, true, logService))
-    }
-
-    /**
-     * sendPacket for video
-     */
-    void sendPacket(String suuid, byte[] packetData, boolean isKeyFrame) {
-        streams[suuid].put(packetData, isKeyFrame)
-    }
-
-    /**
-     *   sendPacket for audio
-     */
-    void sendPacket(String suuid, byte[] packetData) {
-        streams[suuid].put(packetData)
+        streams.addClient(session, suuid)
     }
 
     @Override
     void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
         String suuid = getSuuid(session)
-        Stream stream = streams.get(suuid)
-        if(stream != null) {
-            stream.removeClient(session)
-        }
+        streams.removeClient(session, suuid)
     }
 
     private static String getSuuid(WebSocketSession session) {

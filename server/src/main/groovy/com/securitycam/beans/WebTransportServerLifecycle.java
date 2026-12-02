@@ -5,6 +5,7 @@ import io.github.webtransport4j.server.WebTransportServer;
 import io.github.webtransport4j.spring.SpringWebTransportServerLifecycle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
@@ -26,10 +27,11 @@ public class WebTransportServerLifecycle extends SpringWebTransportServerLifecyc
      *
      * @param server the server instance to manage
      */
-    public WebTransportServerLifecycle(WebTransportServer server) {
+    @Autowired
+    public WebTransportServerLifecycle(WebTransportServer server, Streams s) {
         super(server);
         this.server = server;
-        server.registerHandler("/stream", new WebTransportStreamHandler());
+        server.registerHandler("/stream", new WebTransportStreamHandler(s));
     }
 
     @Override

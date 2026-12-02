@@ -2,6 +2,7 @@ package com.securitycam.services
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.securitycam.beans.MediaStreamHandler
+import com.securitycam.beans.Streams
 import com.securitycam.beans.WebTransportServerLifecycle
 import com.securitycam.configuration.Config
 import com.securitycam.controllers.Camera
@@ -34,11 +35,7 @@ import java.util.concurrent.Executors
 
 @Service
 class MediaServer {
-
-
     private LogService logService
-    private MediaStreamHandler mediaStreamHandler
-    private WebTransportServerLifecycle webTransport
     private RecorderFactory recorders
     private Config config
 
@@ -46,15 +43,12 @@ class MediaServer {
     private final configFile = "cameras.json"
     private ExecutorService mediaThreads
     private Timer memoryTrimTimer
-    private WebTransportStreamHandler webTransportHandler
+    private Streams streams
     @Autowired
-    MediaServer(private LogService logService, RecorderFactory recorders, MediaStreamHandler mediaStreamHandler, WebTransportServerLifecycle webTransport, Config config) {
+    MediaServer(private LogService logService, RecorderFactory recorders, Streams streams, Config config) {
         this.logService = logService
         this.recorders = recorders
-        this.mediaStreamHandler = mediaStreamHandler
-        this.webTransport = webTransport
-        this.webTransportHandler = webTransport.getServer().getHandler("/stream") as WebTransportStreamHandler
-        this.webTransportHandler.setLogger(logService)
+        this.streams = streams
         this.config = config
         avformat.avformat_network_init()
         memoryTrimTimer = new Timer()
@@ -115,9 +109,7 @@ class MediaServer {
                     started = true
 
                     avData = getAVData(grabber)
-
-                    webTransportHandler.addStream(camStreamId, avData.codecString)
-                    mediaStreamHandler.addStream(camStreamId, avData.codecString)
+                    streams.addStream(camStreamId, avData.codecString)
 
                     inputAudioCodecName = avData.inputAudioCodecName
 
@@ -132,14 +124,12 @@ class MediaServer {
                         recordAAC.start(avData.inputFormatContext)
                         AudioData ad = new AudioData(avData)
                         String json = ad.toJSON()
-                        mediaStreamHandler.addAudioStream(camStreamId + "a", json)
-                        webTransportHandler.addAudioStream(camStreamId+"a", json)
+                        streams.addAudioStream(camStreamId + "a", json)
                     } else if (avData.inputAudioCodecName == "pcm_alaw") {
                         AudioData ad = new AudioData(avData)
                         String json = ad.toJSON()
 
-                        mediaStreamHandler.addAudioStream(camStreamId + "a", json)
-                        webTransportHandler.addAudioStream(camStreamId+"a", json)
+                        streams.addAudioStream(camStreamId + "a", json)
                     }
                     // Add recorder if enabled in the config
                     if (recordingEnabled)
@@ -166,21 +156,18 @@ class MediaServer {
                                                 recordAAC.recordPacket(clonedPacket)
                                                 byte[] aacArray = aacOutputStream.toByteArray()
                                                 if (aacArray.length > 0) {
-                                                    mediaStreamHandler.sendPacket(camStreamId + "a", aacArray)
-                                                    webTransportHandler.sendPacket(camStreamId+"a", aacArray)
+                                                    streams.sendPacket(camStreamId + "a", aacArray)
                                                 }
                                                 aacOutputStream.reset()
                                             } else if (avData.inputAudioCodecName == 'pcm_alaw') {
-                                                mediaStreamHandler.sendPacket(camStreamId + "a", buffer)
-                                                webTransportHandler.sendPacket(camStreamId+"a", buffer)
+                                                streams.sendPacket(camStreamId + "a", buffer)
                                             }
                                         }
 
                                         av_packet_free(clonedPacket) // Always free native clones to avoid memory leaks
                                     }
                                 } else if (streamIndex == avData.videoStreamIndex) {
-                                    mediaStreamHandler.sendPacket(camStreamId, buffer, (packet.flags() & AV_PKT_FLAG_KEY) != 0)
-                                    webTransportHandler.sendPacket(camStreamId, buffer, (packet.flags() & AV_PKT_FLAG_KEY) != 0)
+                                    streams.sendPacket(camStreamId, buffer, (packet.flags() & AV_PKT_FLAG_KEY) != 0)
                                 }
 
                                 // Write packet to the recorder if there is one for this stream
