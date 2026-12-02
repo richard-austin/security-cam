@@ -46,7 +46,6 @@ class WebTransportClientStream {
                                          logService.cam.error("   ❌ Failed to write to server uni stream", writeErr)
                                     }
                                     stream.close()
-                                    running = false
                                 })
                             }
                             else {
