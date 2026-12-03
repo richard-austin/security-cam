@@ -127,10 +127,23 @@
              (click)="$event.stopPropagation(); hardwareDecodingCheckBox.toggle()"
              (keydown.enter)="$event.stopPropagation(); hardwareDecodingCheckBox.toggle()">
           <mat-checkbox class="mat-menu__checkbox"
-                        labelPosition="before"
+                        labelPosition="after"
                         (click)="hardwareDecoding(hardwareDecodingCheckBox.checked);$event.stopPropagation()"
                         #hardwareDecodingCheckBox>
             H264 Hardware Decoding
+          </mat-checkbox>
+        </div>
+        <div mat-menu-item
+             matTooltip="Enable or disable the use of WebTransport for live streams. If disables, standard http websockets will be used instead."
+             [matTooltipShowDelay]="UtilsService.toolTipDelay"
+             matTooltipClass="tooltip"
+             (click)="$event.stopPropagation(); webTransportCheckBox.toggle()"
+             (keydown.enter)="$event.stopPropagation(); webTransportCheckBox.toggle()">
+          <mat-checkbox class="mat-menu__checkbox"
+                        labelPosition="after"
+                        (click)="webTransport(webTransportCheckBox.checked);$event.stopPropagation()"
+                        #webTransportCheckBox>
+            Use WebTransport
           </mat-checkbox>
         </div>
         <span matTooltip="Disabled for guest" [matTooltipShowDelay]="UtilsService.toolTipDelay" matTooltipClass="tooltip" [matTooltipDisabled]="!isGuest">

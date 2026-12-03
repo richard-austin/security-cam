@@ -24,6 +24,7 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
   reporting: Signal<ReportingComponent> =viewChild.required(ReportingComponent);
   navbarCollapse: Signal<ElementRef<HTMLDivElement>> = viewChild.required('navbarCollapse');
   hardwareDecodingCheckBox: Signal<MatCheckbox> = viewChild.required<MatCheckbox>('hardwareDecodingCheckBox');
+  webTransportCheckBox: Signal<MatCheckbox> = viewChild.required<MatCheckbox>('webTransportCheckBox');
   useCachingCheckBox: Signal<MatCheckbox>  = viewChild.required<MatCheckbox>("useCachingCheckBox");
 
   confirmLogout: boolean = false;
@@ -97,6 +98,12 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   hardwareDecoding(checked: boolean) {
     NavComponent.setCookie("hardwareDecoding", checked ? "true" : "false", 600);
+  }
+
+  webTransport(checked: boolean) {
+    NavComponent.setCookie("webTransport", checked ? "true" : "false", 600);
+    this.utilsService.setUseWebTransport(checked);
+    window.location.href = '#/';  // Reset to home as if running a live stream is won't change without being reloaded
   }
 
   async useCaching(checked: boolean) {
@@ -278,6 +285,13 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
       hwdc = "true";
     }
     this.hardwareDecodingCheckBox().checked = hwdc === "true";
+
+    let wt = NavComponent.getCookie("webTransport");
+    if (wt === "") {
+      NavComponent.setCookie("webTransport", "true", 600);
+      wt = "true";
+    }
+    this.webTransportCheckBox().checked = wt === "true";
 
     let useCaching = NavComponent.getCookie("useCaching");
     if (useCaching === "") {

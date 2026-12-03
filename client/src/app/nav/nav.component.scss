@@ -130,14 +130,25 @@ div.no-transport-warning {
   }
 }
 
-.mat-menu__checkbox {
-  height: 100%;
-  &::ng-deep .mat-checkbox-layout {
-    height: 100%;
-    &::ng-deep .mat-checkbox-label {
-      margin: auto;
-      vertical-align: middle;
-      position: relative;
-    }
-  }
+//.mat-menu__checkbox {
+//  > span {
+//    background-color: green !important;
+//    width: 400px;
+//  }
+// }
+
+.checkbox-list {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.checkbox-list mat-checkbox ::ng-deep .mdc-form-field {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.checkbox-list mat-checkbox ::ng-deep .mdc-label {
+  flex: 1;
 }

@@ -37,9 +37,10 @@ class MediaFeeder {
   constructor() {
   }
 
-  init(isLive: boolean, video: HTMLMediaElement, reporting: ReportingComponent) {
+  init(isLive: boolean, video: HTMLMediaElement, useWebTransport: boolean, reporting: ReportingComponent) {
     this.isLive = isLive;
     this.video = video;
+    this.useWebTransport = useWebTransport;
     this.video.autoplay = true;
     this.video.controls = !isLive;
     this.reporting = reporting;

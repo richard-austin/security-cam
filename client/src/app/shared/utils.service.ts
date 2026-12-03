@@ -112,6 +112,7 @@ export class UtilsService {
   private _cloudProxyRunning: boolean = false;
   adHocDevices!: Array<Device>;
   public static readonly toolTipDelay = 1000;
+  _useWebTransport: boolean = false;
   constructor(private http: HttpClient, private _baseUrl: BaseUrl) {
     // Initialise the speakActive state
     this.audioInUse().subscribe();
@@ -355,4 +356,13 @@ export class UtilsService {
       })
     );
   }
+
+  useWebTransport(): boolean {
+    return this._useWebTransport;
+  }
+
+  setUseWebTransport(useWebTransport: boolean) {
+    this._useWebTransport = useWebTransport;
+  }
+
 }

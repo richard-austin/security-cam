@@ -1,7 +1,7 @@
 import {
   AfterViewInit,
   Component, effect, EffectRef,
-  ElementRef, input, InputSignal,
+  ElementRef, inject, input, InputSignal,
   OnDestroy,
   OnInit, Signal, signal, viewChild,
   WritableSignal
@@ -36,6 +36,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   showAudioControls: WritableSignal<boolean> = signal(false);
   enterClass = signal('enter-animation');
   farewell = signal('leaving-animation')
+  protected utilsService: UtilsService = inject(UtilsService);
 
   cam!: Camera;
   stream!: Stream;
@@ -52,7 +53,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   ctrlKeyDown = false;
   camKey: string = "";
   er: EffectRef;
-  constructor(public utilsService: UtilsService) {
+  constructor() {
     this.mediaFeeder = new MediaFeeder();
     this.er = effect(() => {
       if(this.isLive()) {
@@ -214,7 +215,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.mediaFeeder.init(this.isLive(), this.video, this.reporting());
+    this.mediaFeeder.init(this.isLive(), this.video, this.utilsService.useWebTransport(), this.reporting());
     this.audioBackchannel = new AudioBackchannel(this.utilsService, this.reporting(), this.video);
     this.video.addEventListener('fullscreenchange', () => {
       this.vt.reset();  // Set to a normal scale for if the mouse wheel was turned while full screen showing
