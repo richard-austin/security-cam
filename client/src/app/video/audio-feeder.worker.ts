@@ -9,7 +9,7 @@ addEventListener('message', ({data}) => {
     // @ts-ignore
     if (typeof AudioDecoder !== 'undefined') {
       const url: string = data.url;
-      audioFeeder = new AudioWorker(url);
+      audioFeeder = new AudioWorker(url, data.certHashBase64);
       if(url.startsWith("http")) // Or https
         audioFeeder.setUpWebTransportConnection().then();
       else
@@ -49,8 +49,10 @@ class AudioWorker {
   private webTransport!: WebTransport;
   private noRestart: boolean = false;
   private started = false;
+  private certHashBase64: string;
 
-  constructor(url: string) {
+  constructor(url: string, certHashBase64: string) {
+    this.certHashBase64 = certHashBase64;
     this.url = url;
   }
 
@@ -102,9 +104,9 @@ class AudioWorker {
 
   async setUpWebTransportConnection() {
     const options: WebTransportOptions = {};
-    const certHashBase64 = "Iu7SXJc0v9On5hyqDtZZUH/sdgZubRNbr9UDRAgmulU="
-    if (certHashBase64) {
-      const binaryHash = Uint8Array.from(atob(certHashBase64), (c) => c.charCodeAt(0));
+    console.log("Audio certHashBase64: "+this.certHashBase64);
+    if (this.certHashBase64 !== "") {
+      const binaryHash = Uint8Array.from(atob(this.certHashBase64), (c) => c.charCodeAt(0));
       options.serverCertificateHashes = [{algorithm: 'sha-256', value: binaryHash}];
     }
 

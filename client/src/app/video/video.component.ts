@@ -18,7 +18,7 @@ import {SharedModule} from "../shared/shared.module";
 import {SharedAngularMaterialModule} from "../shared/shared-angular-material/shared-angular-material.module";
 import {FormsModule} from "@angular/forms";
 import AudioControlComponent from "./audio-control/audio-control.component";
-import {NavComponent} from "../nav/nav.component";
+import NavComponent from "../nav/nav.component";
 import {AudioSettings} from "./AudioSettings";
 
 @Component({

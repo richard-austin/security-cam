@@ -5,7 +5,7 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { HttpClient, provideHttpClient, withInterceptorsFromDi, withFetch } from "@angular/common/http";
 import {BaseUrl} from "./shared/BaseUrl/BaseUrl";
-import { NavComponent } from './nav/nav.component';
+import NavComponent from './nav/nav.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import {MatCheckbox} from "@angular/material/checkbox";
 import {ReactiveFormsModule} from "@angular/forms";

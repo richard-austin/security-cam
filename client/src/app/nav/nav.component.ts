@@ -2,7 +2,7 @@ import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, Signal, viewChi
 import {CameraService, cameraType} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
 import {ReportingComponent} from '../reporting/reporting.component';
-import {HttpErrorResponse} from '@angular/common/http';
+import {HttpErrorResponse, HttpResponse} from '@angular/common/http';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {Device, IdleTimeoutStatusMessage, Message, messageType, UtilsService} from '../shared/utils.service';
 import {MatDialog, MatDialogRef} from '@angular/material/dialog';
@@ -19,7 +19,7 @@ import {MatCheckbox} from "@angular/material/checkbox";
   styleUrls: ['./nav.component.scss'],
   standalone: false
 })
-export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
+class NavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   reporting: Signal<ReportingComponent> =viewChild.required(ReportingComponent);
   navbarCollapse: Signal<ElementRef<HTMLDivElement>> = viewChild.required('navbarCollapse');
@@ -292,12 +292,19 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
       wt = "true";
     }
     this.webTransportCheckBox().checked = wt === "true";
+    this.utilsService.setUseWebTransport(wt === "true");
 
     let useCaching = NavComponent.getCookie("useCaching");
     if (useCaching === "") {
       NavComponent.setCookie("useCaching", "true", 600);
       useCaching = "false";
     }
+    this.useCachingCheckBox().checked = useCaching === "true";
+
+    this.utilsService.getCertHashBase64().subscribe((response) => {
+      NavComponent.setCookie("certBase64", response, 600);
+    });
+
     this.useCachingCheckBox().checked = useCaching === "true";
 
     // Get the initial core temperature
@@ -383,3 +390,5 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected readonly UtilsService = UtilsService;
 }
+
+export default NavComponent

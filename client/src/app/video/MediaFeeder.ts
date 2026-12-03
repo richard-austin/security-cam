@@ -2,7 +2,7 @@ import Hls from "hls.js";
 import {Camera, Stream} from "../cameras/Camera";
 import {Subscription, timer} from "rxjs";
 import {ReportingComponent} from "../reporting/reporting.component";
-import {NavComponent} from "../nav/nav.component";
+import NavComponent from "../nav/nav.component";
 import {AudioStream} from "./audio-stream";
 import {initMSTG} from "./media-stream-track-generator";
 
@@ -154,7 +154,7 @@ class MediaFeeder {
           }
         };
         const h264HwDecode = NavComponent.getCookie("hardwareDecoding");  // Get H264 hardware decoding user preference
-        this.videoWorker.postMessage({url: url, h264HardwareDecoding: h264HwDecode})
+        this.videoWorker.postMessage({url: url, h264HardwareDecoding: h264HwDecode, certBase64: NavComponent.getCookie("certBase64")})
         if (this.stream.audio) {
           // Create a new audio feeder web worker
           this.audioWorker = new Worker(new URL('audio-feeder.worker', import.meta.url));
@@ -173,7 +173,7 @@ class MediaFeeder {
               }
             }
           }
-          this.audioWorker.postMessage({url: url + 'a'})
+          this.audioWorker.postMessage({url: url + 'a', certHashBase64: NavComponent.getCookie("certBase64")})
         }
       } else {
         this.reporting.warningMessage = "Web workers are not supported in this environment";

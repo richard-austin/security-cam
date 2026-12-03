@@ -26,7 +26,7 @@ import {SharedModule} from '../shared/shared.module';
 import {SharedAngularMaterialModule} from '../shared/shared-angular-material/shared-angular-material.module';
 import AudioControlComponent from '../video/audio-control/audio-control.component';
 import {AudioSettings} from '../video/AudioSettings';
-import {NavComponent} from '../nav/nav.component';
+import NavComponent from '../nav/nav.component';
 
 declare let saveAs: (blob: Blob | undefined, name?: string, type?: string) => {};
 

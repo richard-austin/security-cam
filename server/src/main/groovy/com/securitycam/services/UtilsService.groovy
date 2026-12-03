@@ -421,6 +421,20 @@ class UtilsService {
         return result
     }
 
+    def getCertHashBase64() {
+        ObjectCommandResponse result = new ObjectCommandResponse()
+        try {
+            File certHashFile = new File("${config.camerasHomeDirectory}/certHashBase64.txt")
+            List certLst = certHashFile.readLines()
+            result.responseObject = certLst.get(0)
+        }
+        catch (Exception ignored) {
+            result.responseObject = ""
+        }
+        return result
+
+    }
+
     def getOpenSourceInfo() {
         ObjectCommandResponse result = new ObjectCommandResponse()
         try {

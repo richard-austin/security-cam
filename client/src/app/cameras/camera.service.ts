@@ -6,7 +6,7 @@ import {catchError, map, tap} from "rxjs/operators";
 import {AudioEncoding, Camera, CameraParamSpec, Stream} from "./Camera";
 import {NativeDateAdapter} from '@angular/material/core';
 import {KeyValue} from "@angular/common";
-import {NavComponent} from "../nav/nav.component";
+import NavComponent from "../nav/nav.component";
 
 /**
  * MotionEvents as received from the server

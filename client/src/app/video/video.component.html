@@ -45,6 +45,7 @@
             <label class="video-buttons"
                    [ngClass]="{'audio-latency-correction': mediaFeeder.audioLatencyOverrun}"
                    [matTooltip]="'Click to '+(!showAudioControls() ? 'show' : 'hide')+' audio controls, or Ctrl click to ' + (mediaFeeder.isMuted ? 'unmute' : 'mute') + ' sound'"
+                   [matTooltipPosition]="'left'"
                    [matTooltipShowDelay]="UtilsService.toolTipDelay"
                    matTooltipClass="video-buttons-tooltip">
               <mat-icon (click)="toggleShowAudioControls()">{{ mediaFeeder.isMuted ? 'volume_off' : 'volume_up' }}

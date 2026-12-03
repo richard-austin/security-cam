@@ -2,6 +2,7 @@
 
 import {timer} from "rxjs";
 import {UniStreamWebTransportClient} from "./BinaryWebTransportClient";
+import NavComponent from "../nav/nav.component";
 
 let videoFeeder!: VideoFeeder;
 addEventListener('message', ({data}) => {
@@ -11,7 +12,7 @@ addEventListener('message', ({data}) => {
       h264HardwareDecoding = data.h264HardwareDecoding;
 
     if (typeof VideoDecoder !== 'undefined') {
-      videoFeeder = new VideoFeeder(data.url, h264HardwareDecoding)
+      videoFeeder = new VideoFeeder(data.url, h264HardwareDecoding, data.certBase64)
       const url: string = data.url;
       if(url.startsWith("http"))
         videoFeeder.setUpWebTransportConnection();
@@ -46,8 +47,9 @@ class VideoFeeder {
   hardwareAcceleration: HardwareAcceleration = "no-preference";
   private started = false;
   private codec = ""; // https://wiki.whatwg.org/wiki/Video_type_parameters
-
-  constructor(url: string, h264HardwareDecoding: string) {
+  private certBase64: string;
+  constructor(url: string, h264HardwareDecoding: string, certBase64: string) {
+    this.certBase64 = certBase64;
     this.h264HardwareDecoding = h264HardwareDecoding === "true";
     this.url = url;
   }
@@ -181,10 +183,16 @@ class VideoFeeder {
   webTransportClient!: UniStreamWebTransportClient
 
   setUpWebTransportConnection() {
+    console.log("certBase64: " + this.certBase64);
     this.webTransportClient = new UniStreamWebTransportClient(this.url, this.onStreamMessage)
-    this.webTransportClient.connect("Iu7SXJc0v9On5hyqDtZZUH/sdgZubRNbr9UDRAgmulU=").then(() => {
-      console.log("Connected");
-    });
+    if(this.certBase64 === "")
+      this.webTransportClient.connect().then(() => {
+        console.log("Connected");
+      });
+    else
+      this.webTransportClient.connect(this.certBase64).then(() => {
+        console.log("Connected");
+      });
   }
   resetTimeout() {
     clearTimeout(this.timeout);

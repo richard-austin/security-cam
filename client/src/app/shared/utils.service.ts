@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpHeaders } from "@angular/common/http";
+import {HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse} from "@angular/common/http";
 import {BaseUrl} from "./BaseUrl/BaseUrl";
 import {firstValueFrom, Observable, Subject, throwError} from "rxjs";
 import {catchError, tap} from "rxjs/operators";
@@ -103,7 +103,7 @@ export class UtilsService {
       'Content-Type': 'text/plain',
       'Authorization': 'my-auth-token'
     }),
-    responseType: 'texty'
+    observe: 'response' as const
   };
   private _messaging: Subject<any> = new Subject<any>();
   private _isGuestAccount: boolean = true;
@@ -129,6 +129,12 @@ export class UtilsService {
   getVersion(): Observable<Version> {
     return this.http.post<Version>(this._baseUrl.getLink("utils", "getVersion"), '', this.httpJSONOptions).pipe(
       tap(),
+      catchError((err: HttpErrorResponse) => throwError(() => err))
+    );
+  }
+
+  getCertHashBase64(): Observable<string> {
+    return this.http.post(this._baseUrl.getLink("utils", "getCertHash"), '', {responseType: 'text'}).pipe(
       catchError((err: HttpErrorResponse) => throwError(() => err))
     );
   }

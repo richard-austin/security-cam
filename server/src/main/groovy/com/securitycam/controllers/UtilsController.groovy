@@ -232,6 +232,21 @@ class UtilsController {
             response.responseObject
     }
 
+    /**
+     * getCertHash: Get the certHashBase64 string for the web transport connection
+     *              Used for dev mode using self signed certs
+     * @return: The certHash string
+     */
+    @Secured(['ROLE_CLIENT', 'ROLE_CLOUD', 'ROLE_GUEST'])
+    @PostMapping("/getCertHash")
+    def getCertHash() {
+        ObjectCommandResponse response = utilsService.getCertHashBase64()
+        if (response.status != PassFail.PASS)
+            throw new NVRRestMethodException(response.error, "utils/getCertHash")
+        else
+            response.responseObject
+    }
+
     @Secured(['ROLE_CLIENT', 'ROLE_CLOUD', 'ROLE_GUEST'])
     @PostMapping("/getOpenSourceInfo")
     def getOpenSourceInfo() {
