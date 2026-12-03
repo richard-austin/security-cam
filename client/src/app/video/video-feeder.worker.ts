@@ -2,7 +2,6 @@
 
 import {timer} from "rxjs";
 import {UniStreamWebTransportClient} from "./BinaryWebTransportClient";
-import NavComponent from "../nav/nav.component";
 
 let videoFeeder!: VideoFeeder;
 addEventListener('message', ({data}) => {
