@@ -112,6 +112,9 @@ class Recorder {
                 final int outSampleRate = avData.sampleRate > 0 ? avData.sampleRate : 8000
                 final int channels = hasAudio ? (needsTranscode ? 1 : avData.audioChannels) : 0
 
+                // Ensure the target directory exists
+                new File("${config.camerasHomeDirectory}/${location}").mkdirs()
+
                 recorderHLS = new FFmpegFrameRecorder(
                         "${config.camerasHomeDirectory}/${location}/${location}-${epochTime}_.m3u8",
                         avData.width,

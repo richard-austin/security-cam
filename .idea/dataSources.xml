@@ -13,7 +13,7 @@
       </jdbc-additional-properties>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
-    <data-source source="LOCAL" name="jdbc:h2:/var/security-cam/db/prodDb;LOCK_TIMEOUT=10000;DB_CLOSE_ON_EXIT=FALSE [DEBUG]" group="​security-cam [:server:bootRun]" uuid="d5b2d3f2-c209-49b6-a400-e45a3be215fc">
+    <data-source source="LOCAL" name="jdbc:h2:/var/security-cam/db/prodDb;LOCK_TIMEOUT=10000;DB_CLOSE_ON_EXIT=FALSE [DEBUG]" group="​security-cam [:server:bootRun]" uuid="e18723f4-e64d-4b9b-942d-0449c267b300">
       <driver-ref>h2.unified</driver-ref>
       <synchronize>true</synchronize>
       <imported>true</imported>

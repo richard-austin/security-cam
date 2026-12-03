@@ -376,7 +376,6 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   FixUpCameraData(): void {
     let camNum: number = 1;
     let streamNum: number = 1;  // Stream number on camera
-    let recNo: number = 1;  // Recording number to be set in the stream object
     let retVal: Map<string, Camera> = new Map<string, Camera>();
 
     this.cameras.forEach((camera: Camera) => {
@@ -388,7 +387,6 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       // Also set the absolute stream number
       camera.streams.forEach((stream: Stream) => {
         stream.recording.enabled = false
-        stream.rec_num = recNo++;
       });
       // Process the streams
       camera.streams.forEach((stream, streamKey) => {
@@ -402,17 +400,16 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
             stream.netcam_uri = 'rtsp://';
 
           if (camera.recordingStream !== 'none' && camera.recordingStream === streamKey) {
-            stream.recording.enabled = true
-            stream.recording.recording_input_url = "http://localhost:8085/recording/stream?rsuuid=cam" + camNum + "-stream" + streamNum + "r";
-            stream.recording.recording_src_url = "http://localhost:8085/h/stream?rsuuid=cam" + camNum + "-stream" + streamNum + "r";
-            stream.recording.uri = 'http://localhost:4200/recording/rec' + stream.rec_num + '/';
-            stream.recording.location = 'rec' + stream.rec_num;
+            stream.recording.enabled = true;
+            stream.recording.stream_name = "cam" + camNum + "-stream" + streamNum;
+            stream.recording.uri = 'http://localhost:4200/recording/cam' + camNum + '/';
+            stream.recording.location = 'cam' + camNum;
             stream.motion.trigger_recording_on = 'none';
           } else if (stream.motion.enabled) {
             stream.recording.enabled = true;
-            stream.recording.recording_input_url = "";
-            stream.recording.uri = 'http://localhost:4200/recording/rec' + stream.rec_num + '/';
-            stream.recording.location = 'rec' + stream.rec_num;
+            stream.recording.stream_name = "cam" + camNum + "-stream" + streamNum;
+            stream.recording.uri = 'http://localhost:4200/recording/cam'+camNum+'_mot/';
+            stream.recording.location = 'cam'+camNum+'_mot';
             if (stream.motion.trigger_recording_on !== 'none') {
               let recStreamKey: string = stream.motion.trigger_recording_on;
               // Get the key of the stream on which recordings are to be triggered
@@ -420,10 +417,9 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
               // Set up the recording
               if (recStream !== undefined) {
                 recStream.recording.enabled = true;
-                recStream.recording.recording_input_url = "http://localhost:8085/recording/stream?rsuuid=cam" + camNum + "-" + recStreamKey + "r";
-                recStream.recording.recording_src_url = "http://localhost:8085/h/stream?rsuuid=cam" + camNum + "-" + recStreamKey + "r";
-                recStream.recording.uri = 'http://localhost:4200/recording/rec' + recStream.rec_num + '/';
-                recStream.recording.location = 'rec' + recStream.rec_num;
+                recStream.recording.stream_name = "cam" + camNum + "-" + recStreamKey;
+                recStream.recording.uri = 'http://localhost:4200/recording/cam' + camNum + '/';
+                recStream.recording.location = 'cam' + camNum;
               }
             }
           }
@@ -434,17 +430,15 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
             stream.netcam_uri = 'rtsp://';
           if (camera.recordingStream !== 'none' && camera.recordingStream === streamKey) {
             stream.recording.enabled = true
-            stream.recording.recording_input_url = "http://localhost:8085/recording/stream?rsuuid=cam" + camNum + "-stream" + streamNum + "r";
-            stream.recording.recording_src_url = "http://localhost:8085/h/stream?rsuuid=cam" + camNum + "-stream" + streamNum + "r";
-            stream.recording.uri = '/recording/rec' + stream.rec_num + '/';
-            stream.recording.location = 'rec' + stream.rec_num;
+            stream.recording.stream_name = "cam" + camNum + "-stream" + streamNum;
+            stream.recording.uri = '/recording/cam' + camNum + '/';
+            stream.recording.location = 'cam' + camNum;
             stream.motion.trigger_recording_on = 'none';
           } else if (stream.motion.enabled) {
             stream.recording.enabled = true
-            stream.recording.recording_input_url = "";
-            stream.recording.recording_src_url = "http://localhost:8085/h/stream?rsuuid=cam" + camNum + "-stream" + streamNum + "r";
-            stream.recording.uri = '/recording/rec' + stream.rec_num + '/';
-            stream.recording.location = 'rec' + stream.rec_num;
+            stream.recording.stream_name = "cam" + camNum + "-stream" + streamNum;
+            stream.recording.uri = '/recording/cam'+camNum+'_mot/';
+            stream.recording.location = 'cam'+camNum+'_mot';
             if (stream.motion.trigger_recording_on !== 'none') {
               let recStreamKey: string = stream.motion.trigger_recording_on;
               // Get the key of the stream on which recordings are to be triggered
@@ -452,10 +446,9 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
               // Set up the recording
               if (recStream !== undefined) {
                 recStream.recording.enabled = true;
-                recStream.recording.recording_input_url = "http://localhost:8085/recording/stream?rsuuid=cam" + camNum + "-" + recStreamKey + "r";
-                recStream.recording.recording_src_url = "http://localhost:8085/h/stream?rsuuid=cam" + camNum + "-" + recStreamKey + "r";
-                recStream.recording.uri = '/recording/rec' + recStream.rec_num + '/';
-                recStream.recording.location = 'rec' + recStream.rec_num;
+                recStream.recording.stream_name = "cam" + camNum + "-" + recStreamKey;
+                recStream.recording.uri = '/recording/cam' + camNum + '/';
+                recStream.recording.location = 'cam' + camNum;
               }
             }
           }

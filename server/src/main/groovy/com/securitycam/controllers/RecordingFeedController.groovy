@@ -28,7 +28,7 @@ class RecordingFeedController {
         String controller = sections[sections.length - 3]
 
         String location = sections[sections.length - 2]
-        if (controller == 'recording' && location.startsWith("rec")) {
+        if (controller == 'recording' && location.startsWith("cam")) {
             try {
                 String fileName = sections[sections.length - 1]
                 File file = new File("/var/security-cam/$location/$fileName")
