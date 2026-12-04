@@ -201,7 +201,7 @@ class MediaFeeder {
       this.videoWorker?.terminate();
       this.stop();
       this.startVideo()
-    }, 200000)
+    }, 2000)
   }
 
   streamTestInterval!: Subscription;

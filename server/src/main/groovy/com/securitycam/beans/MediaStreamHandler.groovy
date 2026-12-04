@@ -1,6 +1,5 @@
 package com.securitycam.beans
 
-import com.securitycam.mediaserverutils.Stream
 import com.securitycam.services.LogService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component

@@ -196,7 +196,7 @@ class VideoFeeder {
     clearTimeout(this.timeout);
     this.timeout = setTimeout(() => {
       this.timedOut();
-    }, 3000)
+    }, 1000)
   }
 
   timedOut() {
