@@ -23,6 +23,10 @@ class Streams {
         streams = new ConcurrentHashMap<String, Stream>()
     }
 
+    void clear() {
+        streams.clear()
+    }
+
     void addStream(String suuid, String codecString) {
         if (!streams.containsKey(suuid))
             streams.put(suuid, new Stream(suuid, codecString, false, logService))

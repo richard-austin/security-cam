@@ -753,6 +753,8 @@ class OnvifService {
     def updateCameras(UpdateCamerasCommand cmd) {
         ObjectCommandResponse result = new ObjectCommandResponse()
         try {
+            ObjectCommandResponse stopResult = sc_processesService.stopProcesses()
+
             Gson gson = new GsonBuilder().setPrettyPrinting().create()
             JsonElement je = JsonParser.parseString(cmd.camerasJSON)
             String prettyJsonString = gson.toJson(je)
@@ -762,10 +764,10 @@ class OnvifService {
 
             BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))
             writer.write(prettyJsonString)
-
+            writer.flush()
             writer.close()
 
-            ObjectCommandResponse stopResult = sc_processesService.stopProcesses()
+
             result = configurationUpdateService.generateConfigs()
             ObjectCommandResponse startResult = sc_processesService.startProcesses()
 

@@ -85,18 +85,18 @@ class MediaFeeder {
     } else {
       this.resetTimout();
       let getUrl = window.location;
-      let baseUrl = getUrl.protocol + '//' + getUrl.host + '/' + getUrl.pathname.split('/')[1];
       let url = this.stream.uri;
 
       if (!this.useWebTransport) {
-        url = url.startsWith('https:')
-          ?  // Absolute url (dev mode)
-          this.stream.uri
-            .replace('https', 'ws') // Change https to wss
-          :  // Relative uri (production mode)
-          baseUrl.substring(0, baseUrl.length - 1) // Remove trailing /
-            .replace('https', 'wss') // Change https to wss
-          + this.stream.uri;
+        url = getUrl.protocol === 'https:'
+          ?  // Production mode
+          url = 'wss://' + getUrl.hostname + url
+          :  // Dev mode)
+          url = 'ws://' + getUrl.hostname + ':8080' + url;
+      } else {
+        if (!this.stream.uri.startsWith("https")) {
+          url = 'https://' + getUrl.hostname + ':8089' + url;
+        }
       }
 
       const videoTrack = new MediaStreamTrackGenerator({kind: 'video'});

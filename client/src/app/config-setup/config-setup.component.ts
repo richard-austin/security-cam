@@ -395,7 +395,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
 
         if (isDevMode()) {  // Development mode
           stream.media_server_input_uri = "http://localhost:8080/live/stream?suuid=cam" + camNum + "-stream" + streamNum;
-          stream.uri = "https://localhost:8080/stream?suuid=cam" + camNum + "-stream" + streamNum;
+          stream.uri="/stream?suuid=cam" + camNum + "-stream" + streamNum;
+          //stream.uri = "https://localhost:8089/stream?suuid=cam" + camNum + "-stream" + streamNum;
           if (stream.netcam_uri === '')
             stream.netcam_uri = 'rtsp://';
 
