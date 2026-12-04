@@ -182,7 +182,6 @@ class VideoFeeder {
   webTransportClient!: UniStreamWebTransportClient
 
   setUpWebTransportConnection() {
-    console.log("certBase64: " + this.certBase64);
     this.webTransportClient = new UniStreamWebTransportClient(this.url, this.onStreamMessage)
     if(this.certBase64 === "")
       this.webTransportClient.connect().then(() => {

@@ -5,7 +5,6 @@ import {timer} from "rxjs";
 let audioFeeder: AudioWorker;
 addEventListener('message', ({data}) => {
   if (data.url) {
-    console.log("url = "+data.url)
     // @ts-ignore
     if (typeof AudioDecoder !== 'undefined') {
       const url: string = data.url;
