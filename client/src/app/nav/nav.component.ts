@@ -42,6 +42,7 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
   logoffSubscription!: StompSubscription;
   talkOffSubscription!: StompSubscription;
   transportWarningSubscription!: StompSubscription;
+  webTransportAuthTokenSubscription!: StompSubscription;
   readonly enableAdHocDeviceHosting = true;
 
   constructor(public cameraSvc: CameraService, public utilsService: UtilsService, private userIdle: UserIdleService, private dialog: MatDialog, private cpService: CloudProxyService) {
@@ -248,7 +249,9 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
    *                                is disabled.
    */
   initializeWebSocketConnection() {
-    let serverUrl: string = (window.location.protocol == 'http:' ? 'ws://' : 'wss://') + window.location.host + '/stomp';
+    const port = window.location.port === '4200' ? '8080' : window.location.port;  // Don't use dev proxy for WebSocket
+
+    let serverUrl: string = (window.location.protocol == 'http:' ? 'ws://' : 'wss://') + window.location.hostname + ':' + port+'/stomp';
 
     this.client = new Client({
       brokerURL: serverUrl,
@@ -267,6 +270,7 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
         });
         this.talkOffSubscription = this.client.subscribe('/topic/talkoff', (message: IMessage) => this.utilsService.talkOff(message));
         this.transportWarningSubscription = this.client.subscribe('/topic/transportStatus', (message: IMessage) => this.utilsService.setTransportStatus(message));
+        this.webTransportAuthTokenSubscription = this.client.subscribe('/topic/webTransportAuthToken', (message: IMessage) => this.utilsService.setWebTransportAuthToken(message));
       },
       debug: () => {
       }
@@ -384,6 +388,7 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
     this.messageSubscription.unsubscribe();
     this.logoffSubscription.unsubscribe();
     this.talkOffSubscription.unsubscribe();
+    this.webTransportAuthTokenSubscription.unsubscribe();
     this.client.deactivate({force: false}).then(() => {
     });
   }

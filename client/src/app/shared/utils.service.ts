@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, signal} from '@angular/core';
 import {HttpClient, HttpErrorResponse, HttpHeaders} from "@angular/common/http";
 import {BaseUrl} from "./BaseUrl/BaseUrl";
 import {firstValueFrom, Observable, Subject, throwError} from "rxjs";
@@ -113,6 +113,7 @@ export class UtilsService {
   adHocDevices!: Array<Device>;
   public static readonly toolTipDelay = 1000;
   _useWebTransport: boolean = false;
+  private webTransportAccessToken: string = "";
   constructor(private http: HttpClient, private _baseUrl: BaseUrl) {
     // Initialise the speakActive state
     this.audioInUse().subscribe();
@@ -184,6 +185,11 @@ export class UtilsService {
     return this.http.post<{ email: string }>(this._baseUrl.getLink("user", "getEmail"), '', this.httpJSONOptions).pipe(
       catchError((err: HttpErrorResponse) => throwError(() => err))
     );
+  }
+
+  // @ts-ignore
+  getWebTransportAccessToken(): signal<string> {
+    return signal<string>(this.webTransportAccessToken);
   }
 
   changeEmail(password: string, newEmail: string, confirmNewEmail: string) {
@@ -306,6 +312,11 @@ export class UtilsService {
       strMsg = message.body;
     let status: { transportActive: boolean } = JSON.parse(strMsg)
     this._activeMQTransportActive = status.transportActive;
+  }
+
+  setWebTransportAuthToken(message: IMessage) {
+    const msgObj: any = JSON.parse(message.body);
+    this.webTransportAccessToken = msgObj.value;
   }
 
   get activeMQTransportActive(): boolean {

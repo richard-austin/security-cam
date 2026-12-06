@@ -1,6 +1,7 @@
 package com.securitycam.mediaserverutils;
 
 import com.securitycam.beans.Streams;
+import com.securitycam.services.UtilsService;
 import io.github.webtransport4j.api.*;
 import io.github.webtransport4j.server.WebTransportConfig;
 import org.jspecify.annotations.NonNull;
@@ -10,7 +11,6 @@ import org.slf4j.LoggerFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Arrays;
-
 import java.util.Queue;
 import java.util.concurrent.*;
 
@@ -21,6 +21,8 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(WebTransportStreamHandler.class);
     Streams streams;
+    private UtilsService utilsService;
+
 
     private static final int DEFAULT_MAX_DELAYED_TASKS = 64;
     private static final ScheduledExecutorService SHARED_DELAY_SCHEDULER = Executors.newScheduledThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors(), 1, 2), r -> {
@@ -29,7 +31,6 @@ public class WebTransportStreamHandler implements WebTransportHandler {
         return t;
     });
 
-    private final ScheduledExecutorService delayScheduler;
     private final Semaphore delayAdmissionSemaphore;
     private final int maxDelayedTasks;
     // CONNECT stream IDs can repeat across connections; retain the owning session as the key.
@@ -81,19 +82,19 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     /**
      * Default constructor using shared scheduler and configured max delayed tasks.
      */
-    public WebTransportStreamHandler(Streams streams) {
+    public WebTransportStreamHandler(Streams streams, UtilsService utilsService) {
         this.streams = streams;
+        this.utilsService = utilsService;
         this(SHARED_DELAY_SCHEDULER, WebTransportConfig.getInt("webtransport4j.test.handler.max_delayed_tasks", DEFAULT_MAX_DELAYED_TASKS));
     }
 
     /**
      * Constructor with custom scheduler and admission capacity.
      *
-     * @param delayScheduler  dedicated scheduler for delayed tasks
+
      * @param maxDelayedTasks maximum concurrent delayed tasks admitted
      */
-    private  WebTransportStreamHandler(ScheduledExecutorService delayScheduler, int maxDelayedTasks) {
-        this.delayScheduler = delayScheduler;
+    private  WebTransportStreamHandler(ScheduledExecutorService ignored, int maxDelayedTasks) {
         this.maxDelayedTasks = maxDelayedTasks;
         this.delayAdmissionSemaphore = new Semaphore(maxDelayedTasks);
     }
@@ -107,9 +108,16 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
     @Override
     public void onSessionReady(@NonNull WebTransportSession session) {
-        logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
-        String suuid = getSuuid(session.path());
-        streams.addClient(session, suuid);
+      //  logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
+
+        final String[] pathParts = session.path().split("&");
+        if(pathParts.length != 2) {
+            logger.error("Incorrectly formed URL when opening a WebTransport stream {}", session.path());
+            return;
+        }
+        String suuid = getSuuid(pathParts[0]);
+        if(utilsService.validateAccessToken(pathParts[1]))
+            streams.addClient(session, suuid);
     }
 
     @Override
@@ -122,7 +130,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
         catch(Exception ex) {
             logger.error("{} in onSessionClosed: {}", ex.getClass().getName(), ex.getMessage());
         }
-        logger.info("🔴 [TEST HANDLER] WebTransport Session Closed. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
+  //      logger.info("🔴 [TEST HANDLER] WebTransport Session Closed. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
     }
 
     @Override

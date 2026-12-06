@@ -5,3 +5,6 @@
 /onvif-java/build/
 
 /.idea/dataSources.xml
+/xtrn-scripts-and-config/set-up-certs-on-production/application.properties
+/xtrn-scripts-and-config/set-up-certs-on-production/configureCertsAfterInstall.sh
+/xtrn-scripts-and-config/set-up-certs-on-production/nginx.conf

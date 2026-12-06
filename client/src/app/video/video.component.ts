@@ -52,14 +52,18 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ctrlKeyDown = false;
   camKey: string = "";
-  er: EffectRef;
+  er!: EffectRef;
   constructor() {
-    this.mediaFeeder = new MediaFeeder();
-    this.er = effect(() => {
-      if(this.isLive()) {
-        document.addEventListener('click', this.clickHandler);
-      }
-    });
+    // afterNextRender({
+    //   write: () => {
+        this.mediaFeeder = new MediaFeeder();
+        this.er = effect(() => {
+          if(this.isLive()) {
+            document.addEventListener('click', this.clickHandler);
+          }
+        });
+     //  }
+     // })
   }
 
   /**
@@ -75,7 +79,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
     }); // Ensure two way audio is off when switching streams
     this.mediaFeeder.stop();
     this.stream = stream;
-    this.mediaFeeder.setSource(cam, stream, manifest)
+    this.mediaFeeder.setSource(cam, stream, this.utilsService.getWebTransportAccessToken(), manifest)
     if (cam.backchannelAudioSupported) {
       this.audioBackchannel.getMediaDevices();
     }

@@ -4,14 +4,12 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
-import com.google.gson.internal.LinkedTreeMap
 import com.securitycam.audiobackchannel.RtspClient
 import com.securitycam.commands.SMTPData
 import com.securitycam.commands.SetupSMTPAccountCommand
 import com.securitycam.commands.StartAudioOutCommand
 import com.securitycam.commands.UpdateAdHocDeviceListCommand
 import com.securitycam.configuration.Config
-import com.securitycam.controllers.Camera
 import com.securitycam.controllers.CameraAdminCredentials
 import com.securitycam.enums.PassFail
 import com.securitycam.interfaceobjects.ObjectCommandResponse
@@ -22,6 +20,7 @@ import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
 import jakarta.validation.Valid
 import org.apache.cxf.helpers.IOUtils
+import org.bytedeco.javacpp.Pointer
 import org.intellij.lang.annotations.Language
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.configurationprocessor.json.JSONObject
@@ -38,6 +37,7 @@ import java.nio.file.*
 import java.nio.file.attribute.GroupPrincipal
 import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.UserPrincipalLookupService
+import java.util.concurrent.ConcurrentHashMap
 
 class Temperature {
     Temperature(String temp) {
@@ -68,19 +68,33 @@ class Device  {
     int ipPort
 }
 
+// Used to remove tokens from the map after their expiry time
+class WebTransportAccessTokenTimerTask extends TimerTask {
+    final String accessToken
+    final Map<String, Timer> tokenMap
+
+    WebTransportAccessTokenTimerTask(String accessToken, Map<String, Timer> tokenMap) {
+        super()
+        this.accessToken = accessToken
+        this.tokenMap = tokenMap
+    }
+
+    @Override
+    void run() {
+        // The tokenMap should only ever contain one or two entries, if it contains more it will be because of a fault
+        if(tokenMap.size() > 2)
+            tokenMap.clear()
+
+        tokenMap.remove(accessToken)
+    }
+}
+
 @Service
 @EnableScheduling
 class UtilsService {
-    @Autowired
     LogService logService
-
-    @Autowired
     Environment environment
-
-    @Autowired
     SimpMessagingTemplate brokerMessagingTemplate
-
-    @Autowired
     Config config
 
     private byte[] firstPacket
@@ -89,6 +103,44 @@ class UtilsService {
     public static final usernameRegex = /^[a-zA-Z0-9](_(?!(.|_))|.(?!(_|.))|[a-zA-Z0-9]){3,18}[a-zA-Z0-9]$/
     public static final emailRegex = /^([a-zA-Z0-9_\-\.]+)@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([a-zA-Z0-9\-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/
     public static final onvifBaseAddressRegex = /^((([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))($|:([0-9]{1,4}|6[0-5][0-5][0-3][0-5])$)/
+    private Map<String, Timer> accessTokens
+
+    @Autowired
+    UtilsService(LogService logService, Environment environment, SimpMessagingTemplate brokerMessagingTemplate, Config config) {
+        this.logService = logService
+        this.environment = environment
+        this.brokerMessagingTemplate = brokerMessagingTemplate
+        this.config = config
+        this.accessTokens = new ConcurrentHashMap<String, Timer>()
+   }
+
+    boolean validateAccessToken(String accessToken) {
+        return accessTokens.containsKey(accessToken)
+    }
+
+    // Generate a webTransport access token every 10 seconds and start a timer for that entry which will remove it after 12
+    //  seconds. The two second overlap prevents race conditions where a token is given and is invalid by the time the
+    //  webTransport server tests it.
+    @Scheduled(fixedRate = 10000)
+    def generateWebTransportAccessTokens () {
+        final UUID token = UUID.randomUUID()
+        final String strToken = token.toString()
+        final String accessTokenMessage = new JSONObject()
+                .put("message", "webTransportAuthToken")
+                .put("value", strToken)
+                .toString()
+        Gson gson = new Gson()
+        def obj = gson.fromJson(accessTokenMessage, Object.class)
+        String accessToken = obj.value
+
+        WebTransportAccessTokenTimerTask task = new WebTransportAccessTokenTimerTask(accessToken, accessTokens)
+        def timer = new Timer()
+        timer.schedule(task, 12000) // Remove token in 12 seconds
+
+        this.accessTokens.put(accessToken, timer)
+        // Send the token out as a stomp message
+        this.brokerMessagingTemplate.convertAndSend("/topic/webTransportAuthToken", accessTokenMessage)
+    }
 
     /**
      * executeLinuxCommand: Execute a linux command

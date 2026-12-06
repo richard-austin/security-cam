@@ -1,6 +1,7 @@
 package com.securitycam.beans;
 
 import com.securitycam.mediaserverutils.WebTransportStreamHandler;
+import com.securitycam.services.UtilsService;
 import io.github.webtransport4j.server.WebTransportServer;
 import io.github.webtransport4j.spring.SpringWebTransportServerLifecycle;
 import org.slf4j.Logger;
@@ -28,10 +29,10 @@ public class WebTransportServerLifecycle extends SpringWebTransportServerLifecyc
      * @param server the server instance to manage
      */
     @Autowired
-    public WebTransportServerLifecycle(WebTransportServer server, Streams s) {
+    public WebTransportServerLifecycle(WebTransportServer server, Streams streams, UtilsService utilsService) {
         super(server);
         this.server = server;
-        server.registerHandler("/stream", new WebTransportStreamHandler(s));
+        server.registerHandler("/stream", new WebTransportStreamHandler(streams, utilsService));
     }
 
     @Override

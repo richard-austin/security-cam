@@ -5,6 +5,7 @@ import {ReportingComponent} from "../reporting/reporting.component";
 import NavComponent from "../nav/nav.component";
 import {AudioStream} from "./audio-stream";
 import {initMSTG} from "./media-stream-track-generator";
+import {Signal} from "@angular/core";
 
 // MediaStreamTrackGenerator not in lib.dom.d.ts
 declare let MediaStreamTrackGenerator: any
@@ -32,7 +33,7 @@ class MediaFeeder {
   protected _noAudio: boolean = false;
   audioLatencyOverrun: boolean = false;
   private useWebTransport: boolean = true;
-
+  webTransportAccessToken: Signal<string> | null = null;
 
   constructor() {
   }
@@ -50,9 +51,11 @@ class MediaFeeder {
    * setSource: Set up to play the given manifest file and display the camera details
    * @param cam
    * @param stream
+   * @param webTransportAccessToken
    * @param manifest
    */
-  setSource(cam: Camera, stream: Stream, manifest: string = ''): void {
+  setSource(cam: Camera, stream: Stream, webTransportAccessToken: Signal<string>, manifest: string = ''): void {
+    this.webTransportAccessToken = webTransportAccessToken;
     this.cam = cam;
     this.stream = stream;
     this.recording = manifest !== '';
@@ -64,14 +67,14 @@ class MediaFeeder {
 
     this.recordingUri += manifest;
     this.manifest = manifest;   // Save the manifest file name so it can be returned by getManifest
-    this.startVideo();
+    this.startVideo(webTransportAccessToken);
   }
 
   /**
    * startVideo: Start the video (assumes appropriate uri and camera is set up).
    * @private
    */
-  public startVideo(): void {
+  public startVideo(webTransportAccessToken: Signal<string>): void {
     if (!this.isLive) {
       if (this.cam !== undefined) {
         if (Hls.isSupported()) {
@@ -153,8 +156,9 @@ class MediaFeeder {
             this.reporting.warningMessage = "Received an unknown message from the video worker " + data;
           }
         };
+        const accessToken = '&' + webTransportAccessToken();
         const h264HwDecode = NavComponent.getCookie("hardwareDecoding");  // Get H264 hardware decoding user preference
-        this.videoWorker.postMessage({url: url, h264HardwareDecoding: h264HwDecode, certBase64: NavComponent.getCookie("certBase64")})
+        this.videoWorker.postMessage({url: url + accessToken, h264HardwareDecoding: h264HwDecode, certBase64: NavComponent.getCookie("certBase64")})
         if (this.stream.audio) {
           // Create a new audio feeder web worker
           this.audioWorker = new Worker(new URL('audio-feeder.worker', import.meta.url));
@@ -173,11 +177,10 @@ class MediaFeeder {
               }
             }
           }
-          this.audioWorker.postMessage({url: url + 'a', certHashBase64: NavComponent.getCookie("certBase64")})
+          this.audioWorker.postMessage({url: url + 'a' + accessToken, certHashBase64: NavComponent.getCookie("certBase64")})
         }
       } else {
         this.reporting.warningMessage = "Web workers are not supported in this environment";
-        // You should add a fallback so that your program still executes correctly.
       }
     }
   }
@@ -200,7 +203,8 @@ class MediaFeeder {
       this.audioWorker?.terminate();
       this.videoWorker?.terminate();
       this.stop();
-      this.startVideo()
+      if (this.webTransportAccessToken !== null)
+        this.startVideo(this.webTransportAccessToken)
     }, 2000)
   }
 

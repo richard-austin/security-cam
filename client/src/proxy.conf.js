@@ -11,12 +11,10 @@ const PROXY_CONFIG = [
       "/wifiUtils/",
       "/cloudProxy/",
       "/ptz/",
-      "/stomp/",
       "/audio/",
       "/login/",
       "/dc/",
       "/cua/",
-      "/stomp",
       "/error"
     ],
     target: "http://localhost:8080/",
