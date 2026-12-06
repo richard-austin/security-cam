@@ -20,7 +20,6 @@ import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
 import jakarta.validation.Valid
 import org.apache.cxf.helpers.IOUtils
-import org.bytedeco.javacpp.Pointer
 import org.intellij.lang.annotations.Language
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.configurationprocessor.json.JSONObject
@@ -81,11 +80,22 @@ class WebTransportAccessTokenTimerTask extends TimerTask {
 
     @Override
     void run() {
-        // The tokenMap should only ever contain one or two entries, if it contains more it will be because of a fault
-        if(tokenMap.size() > 2)
-            tokenMap.clear()
+        synchronized (tokenMap) {
+            // 1. Grab and remove the timer from the map first
+            Timer timer = tokenMap.remove(accessToken)
 
-        tokenMap.remove(accessToken)
+            // 2. Cancel the timer so its background thread terminates and gets garbage collected
+            if (timer != null) {
+                timer.cancel()
+            }
+
+            // Note: If tokenMap.clear() runs, any OTHER active timers wiped from the map
+            // won't be found by tokenMap.remove() when they wake up—unless you pass the Timer directly to this task!
+            if (tokenMap.size() > 2) {
+                tokenMap.values().each { it.cancel() }
+                tokenMap.clear()
+            }
+        }
     }
 }
 
@@ -103,8 +113,8 @@ class UtilsService {
     public static final usernameRegex = /^[a-zA-Z0-9](_(?!(.|_))|.(?!(_|.))|[a-zA-Z0-9]){3,18}[a-zA-Z0-9]$/
     public static final emailRegex = /^([a-zA-Z0-9_\-\.]+)@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([a-zA-Z0-9\-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/
     public static final onvifBaseAddressRegex = /^((([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))($|:([0-9]{1,4}|6[0-5][0-5][0-3][0-5])$)/
-    private Map<String, Timer> accessTokens
-
+    private final Map<String, Timer> accessTokens
+    private String latestWebTransportAccessToken = ""
     @Autowired
     UtilsService(LogService logService, Environment environment, SimpMessagingTemplate brokerMessagingTemplate, Config config) {
         this.logService = logService
@@ -135,9 +145,12 @@ class UtilsService {
 
         WebTransportAccessTokenTimerTask task = new WebTransportAccessTokenTimerTask(accessToken, accessTokens)
         def timer = new Timer()
-        timer.schedule(task, 12000) // Remove token in 12 seconds
 
-        this.accessTokens.put(accessToken, timer)
+        latestWebTransportAccessToken = accessToken
+        synchronized (this.accessTokens) {
+            this.accessTokens.put(accessToken, timer)
+            timer.schedule(task, 12000) // Remove token in 12 seconds
+        }
         // Send the token out as a stomp message
         this.brokerMessagingTemplate.convertAndSend("/topic/webTransportAuthToken", accessTokenMessage)
     }
@@ -485,6 +498,12 @@ class UtilsService {
         }
         return result
 
+    }
+
+    def getWebTransportAccessToken() {
+        ObjectCommandResponse result = new ObjectCommandResponse()
+        result.responseObject = latestWebTransportAccessToken
+        return result
     }
 
     def getOpenSourceInfo() {

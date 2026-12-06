@@ -309,6 +309,8 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
       NavComponent.setCookie("certBase64", response, 600);
     });
 
+    this.utilsService.getCurrentWebTransportAccessToken().subscribe();
+
     this.useCachingCheckBox().checked = useCaching === "true";
 
     // Get the initial core temperature

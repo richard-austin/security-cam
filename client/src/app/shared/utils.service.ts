@@ -140,6 +140,27 @@ export class UtilsService {
     );
   }
 
+  /**
+   * getWebTransportAccessToken: Gets the values pushed every 10 seconds through the stomp WebSocket
+   */
+  // @ts-ignore
+  getWebTransportAccessToken(): signal<string> {
+    return signal<string>(this.webTransportAccessToken);
+  }
+
+  /**
+   * getCurrentWebTransportAccessToken: Gets the current WebTransport access token at client startup so it is immediately available
+   *                                     rather than waiting for the first value pushed through the stomp WebSocket
+   */
+  getCurrentWebTransportAccessToken(): Observable<string> {
+    return this.http.post(this._baseUrl.getLink("utils", "getWebTransportAccessToken"), '', {responseType: 'text'}).pipe(
+      tap(token => {
+        this.webTransportAccessToken = token
+      }),
+      catchError((err: HttpErrorResponse) => throwError(() => err))
+    );
+  }
+
   getOpenSourceInfo(): Observable<string> {
     return this.http.post(this._baseUrl.getLink("utils", "getOpenSourceInfo"), '', {responseType: 'text'}).pipe(
       tap(),
@@ -185,11 +206,6 @@ export class UtilsService {
     return this.http.post<{ email: string }>(this._baseUrl.getLink("user", "getEmail"), '', this.httpJSONOptions).pipe(
       catchError((err: HttpErrorResponse) => throwError(() => err))
     );
-  }
-
-  // @ts-ignore
-  getWebTransportAccessToken(): signal<string> {
-    return signal<string>(this.webTransportAccessToken);
   }
 
   changeEmail(password: string, newEmail: string, confirmNewEmail: string) {

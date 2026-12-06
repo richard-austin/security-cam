@@ -247,6 +247,16 @@ class UtilsController {
             response.responseObject
     }
 
+    @Secured(['ROLE_CLIENT', 'ROLE_GUEST'])
+    @PostMapping("/getWebTransportAccessToken")
+    def getWebTransportAccessToken() {
+        ObjectCommandResponse response = utilsService.getWebTransportAccessToken()
+        if (response.status != PassFail.PASS)
+            throw new NVRRestMethodException(response.error, "utils/getWebTransportAccessToken")
+        else
+            response.responseObject
+    }
+
     @Secured(['ROLE_CLIENT', 'ROLE_CLOUD', 'ROLE_GUEST'])
     @PostMapping("/getOpenSourceInfo")
     def getOpenSourceInfo() {
