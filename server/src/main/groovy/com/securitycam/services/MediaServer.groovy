@@ -258,7 +258,7 @@ class MediaServer {
         running = false
         Thread.sleep(2000)
         streams.clear()
-        mediaThreads.shutdown()
+        mediaThreads.shutdownNow()
         if(!mediaThreads.awaitTermination(5, TimeUnit.SECONDS))
             mediaThreads.shutdownNow()
     }

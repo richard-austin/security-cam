@@ -124,7 +124,12 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
     @Override
     public void onSessionClosed(@NonNull WebTransportSession session) {
-        String suuid = getSuuid(session.path());
+        final String[] pathParts = session.path().split("&");
+        if(pathParts.length != 2) {
+            logger.error("Incorrectly formed URL found in onSessionClose{}", session.path());
+            return;
+        }
+        String suuid = getSuuid(pathParts[0]);
         streams.removeClient(session, suuid);
         try {
             session.drain();

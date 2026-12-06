@@ -294,6 +294,7 @@ class Recorder {
                             avformat_free_context(videoOnlyCtx)
                             videoOnlyCtx = null
                         }
+                        recordingThread.shutdownNow()
                     }
                 })
             } catch (Exception ex) {

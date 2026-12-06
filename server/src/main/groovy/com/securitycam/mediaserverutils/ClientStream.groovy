@@ -46,7 +46,7 @@ class ClientStream implements IClientStream{
 
     void close() {
         if (outputThread != null)
-            outputThread.shutdown()
+            outputThread.shutdownNow()
     }
 
     void putAudio(byte[] pkt) {
