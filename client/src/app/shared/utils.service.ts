@@ -1,4 +1,4 @@
-import {Injectable, signal} from '@angular/core';
+import {Injectable, signal, WritableSignal} from '@angular/core';
 import {HttpClient, HttpErrorResponse, HttpHeaders} from "@angular/common/http";
 import {BaseUrl} from "./BaseUrl/BaseUrl";
 import {firstValueFrom, Observable, Subject, throwError} from "rxjs";
@@ -113,7 +113,7 @@ export class UtilsService {
   adHocDevices!: Array<Device>;
   public static readonly toolTipDelay = 1000;
   _useWebTransport: boolean = false;
-  private webTransportAccessToken: string = "";
+  private webTransportAccessToken: WritableSignal<string> = signal("");
   constructor(private http: HttpClient, private _baseUrl: BaseUrl) {
     // Initialise the speakActive state
     this.audioInUse().subscribe();
@@ -145,7 +145,7 @@ export class UtilsService {
    */
   // @ts-ignore
   getWebTransportAccessToken(): signal<string> {
-    return signal<string>(this.webTransportAccessToken);
+    return this.webTransportAccessToken;
   }
 
   /**
@@ -155,7 +155,7 @@ export class UtilsService {
   getCurrentWebTransportAccessToken(): Observable<string> {
     return this.http.post(this._baseUrl.getLink("utils", "getWebTransportAccessToken"), '', {responseType: 'text'}).pipe(
       tap(token => {
-        this.webTransportAccessToken = token
+        this.webTransportAccessToken.set(token);
       }),
       catchError((err: HttpErrorResponse) => throwError(() => err))
     );
@@ -332,7 +332,7 @@ export class UtilsService {
 
   setWebTransportAuthToken(message: IMessage) {
     const msgObj: any = JSON.parse(message.body);
-    this.webTransportAccessToken = msgObj.value;
+    this.webTransportAccessToken.set(msgObj.value);
   }
 
   get activeMQTransportActive(): boolean {

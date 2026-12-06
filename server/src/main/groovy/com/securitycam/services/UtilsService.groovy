@@ -20,6 +20,7 @@ import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
 import jakarta.validation.Valid
 import org.apache.cxf.helpers.IOUtils
+import org.apache.mina.util.ConcurrentHashSet
 import org.intellij.lang.annotations.Language
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.configurationprocessor.json.JSONObject
@@ -37,6 +38,8 @@ import java.nio.file.attribute.GroupPrincipal
 import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.UserPrincipalLookupService
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class Temperature {
     Temperature(String temp) {
@@ -67,38 +70,6 @@ class Device  {
     int ipPort
 }
 
-// Used to remove tokens from the map after their expiry time
-class WebTransportAccessTokenTimerTask extends TimerTask {
-    final String accessToken
-    final Map<String, Timer> tokenMap
-
-    WebTransportAccessTokenTimerTask(String accessToken, Map<String, Timer> tokenMap) {
-        super()
-        this.accessToken = accessToken
-        this.tokenMap = tokenMap
-    }
-
-    @Override
-    void run() {
-        synchronized (tokenMap) {
-            // 1. Grab and remove the timer from the map first
-            Timer timer = tokenMap.remove(accessToken)
-
-            // 2. Cancel the timer so its background thread terminates and gets garbage collected
-            if (timer != null) {
-                timer.cancel()
-            }
-
-            // Note: If tokenMap.clear() runs, any OTHER active timers wiped from the map
-            // won't be found by tokenMap.remove() when they wake up—unless you pass the Timer directly to this task!
-            if (tokenMap.size() > 2) {
-                tokenMap.values().each { it.cancel() }
-                tokenMap.clear()
-            }
-        }
-    }
-}
-
 @Service
 @EnableScheduling
 class UtilsService {
@@ -113,46 +84,41 @@ class UtilsService {
     public static final usernameRegex = /^[a-zA-Z0-9](_(?!(.|_))|.(?!(_|.))|[a-zA-Z0-9]){3,18}[a-zA-Z0-9]$/
     public static final emailRegex = /^([a-zA-Z0-9_\-\.]+)@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([a-zA-Z0-9\-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/
     public static final onvifBaseAddressRegex = /^((([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))($|:([0-9]{1,4}|6[0-5][0-5][0-3][0-5])$)/
-    private final Map<String, Timer> accessTokens
-    private String latestWebTransportAccessToken = ""
+    private final Map<String, Long> accessTokens = new ConcurrentHashMap<>()
+    private volatile String latestWebTransportAccessToken
+
     @Autowired
     UtilsService(LogService logService, Environment environment, SimpMessagingTemplate brokerMessagingTemplate, Config config) {
         this.logService = logService
         this.environment = environment
         this.brokerMessagingTemplate = brokerMessagingTemplate
         this.config = config
-        this.accessTokens = new ConcurrentHashMap<String, Timer>()
    }
-
-    boolean validateAccessToken(String accessToken) {
-        return accessTokens.containsKey(accessToken)
-    }
 
     // Generate a webTransport access token every 10 seconds and start a timer for that entry which will remove it after 12
     //  seconds. The two second overlap prevents race conditions where a token is given and is invalid by the time the
     //  webTransport server tests it.
+    // Use a thread-safe map storing Token -> Expiration Timestamp
+
     @Scheduled(fixedRate = 10000)
-    def generateWebTransportAccessTokens () {
-        final UUID token = UUID.randomUUID()
-        final String strToken = token.toString()
-        final String accessTokenMessage = new JSONObject()
-                .put("message", "webTransportAuthToken")
-                .put("value", strToken)
-                .toString()
-        Gson gson = new Gson()
-        def obj = gson.fromJson(accessTokenMessage, Object.class)
-        String accessToken = obj.value
+    void generateWebTransportAccessTokens() {
+        final String strToken = UUID.randomUUID().toString()
+        final long now = System.currentTimeMillis()
 
-        WebTransportAccessTokenTimerTask task = new WebTransportAccessTokenTimerTask(accessToken, accessTokens)
-        def timer = new Timer()
+        // 1. Clean up expired tokens right here
+        accessTokens.entrySet().removeIf { entry -> entry.value < now }
 
-        latestWebTransportAccessToken = accessToken
-        synchronized (this.accessTokens) {
-            this.accessTokens.put(accessToken, timer)
-            timer.schedule(task, 12000) // Remove token in 12 seconds
-        }
-        // Send the token out as a stomp message
+        // 2. Store new token with a 12-second TTL
+        accessTokens.put(strToken, now + 12_000L)
+        latestWebTransportAccessToken = strToken
+
+        final String accessTokenMessage = "{\"message\":\"webTransportAuthToken\",\"value\":\"${strToken}\"}"
         this.brokerMessagingTemplate.convertAndSend("/topic/webTransportAuthToken", accessTokenMessage)
+    }
+
+    boolean validateAccessToken(String token) {
+        Long expiry = accessTokens.get(token)
+        return expiry != null && expiry >= System.currentTimeMillis()
     }
 
     /**

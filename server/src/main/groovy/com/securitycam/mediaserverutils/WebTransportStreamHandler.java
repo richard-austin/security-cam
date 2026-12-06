@@ -118,6 +118,8 @@ public class WebTransportStreamHandler implements WebTransportHandler {
         String suuid = getSuuid(pathParts[0]);
         if(utilsService.validateAccessToken(pathParts[1]))
             streams.addClient(session, suuid);
+        else
+            session.close();
     }
 
     @Override
@@ -146,9 +148,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
         // Echo back the datagram package to the client via a Uni Stream
         String replyText = "ACK DG: " + content;
-        session.createUniStream().thenAccept(ackStream -> {
-            ackStream.writeText(replyText).thenRun(ackStream::close);
-        });
+        session.createUniStream().thenAccept(ackStream -> ackStream.writeText(replyText).thenRun(ackStream::close));
     }
     private static String getSuuid(String uri) {
         if (uri == null) return null;
