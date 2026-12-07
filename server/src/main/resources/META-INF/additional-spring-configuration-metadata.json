@@ -1,0 +1,25 @@
+{
+  "properties": [
+    {
+      "name": "webtransport4j.ssl.key.path",
+      "type": "java.lang.String",
+      "description": "File path to the SSL private key (PEM format)."
+    },
+    {
+      "name": "webtransport4j.ssl.cert.path",
+      "type": "java.lang.String",
+      "description": "File path to the SSL certificate (PEM format)."
+    },
+    {
+      "name": "webtransport4j.server.port",
+      "type": "java.lang.Integer",
+      "description": "Port number for the WebTransport server.",
+      "defaultValue": 8089
+    },
+    {
+      "name": "webtransport4j.allowed-origins",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Comma-separated list of allowed CORS/WebTransport origins."
+    }
+  ]
+}
