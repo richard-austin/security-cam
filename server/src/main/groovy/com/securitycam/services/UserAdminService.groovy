@@ -46,28 +46,33 @@ import java.util.concurrent.ConcurrentHashMap
 @Service
 @Transactional
 class UserAdminService {
-    @Autowired
     LogService logService
-
-    @Autowired
     UserRepository userRepository
-
-    @Autowired
     RoleRepository roleRepository
-
-    @Autowired
     UserService userService
-
-    @Autowired
     UtilsService utilsService
-
-    @Autowired
     PasswordEncoder passwordEncoder
-    @Autowired
     SimpMessagingTemplate brokerMessagingTemplate
+    CloudProxyProperties cloudProxyProperties
 
     @Autowired
-    CloudProxyProperties cloudProxyProperties
+    UserAdminService(LogService logService,
+                     UserRepository userRepository,
+                     RoleRepository roleRepository,
+                     UserService userService,
+                     UtilsService utilsService,
+                     PasswordEncoder passwordEncoder,
+                     SimpMessagingTemplate brokerMessagingTemplate,
+                     CloudProxyProperties cloudProxyProperties) {
+        this.logService = logService
+        this.userRepository = userRepository
+        this.roleRepository = roleRepository
+        this.userService = userService
+        this.utilsService = utilsService
+        this.passwordEncoder = passwordEncoder
+        this.brokerMessagingTemplate = brokerMessagingTemplate
+        this.cloudProxyProperties = cloudProxyProperties
+    }
 
     final String logoff = new JSONObject()
             .put("message", "logoff")

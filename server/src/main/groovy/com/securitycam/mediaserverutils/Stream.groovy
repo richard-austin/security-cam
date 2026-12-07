@@ -33,10 +33,21 @@ class Stream {
             clients.put(session, new WebTransportClientStream(session, cache, codecString, logService))
         }
     }
+
     void removeClient(WebSocketSession session) {
         IClientStream stream = clients.get(session)
         stream.close()
         clients.remove(session)
+    }
+
+    void removeAllClients() {
+        clients.forEach((k, v) -> {
+            try {
+                v.close()
+            }
+            catch(Exception ignore) {}
+        })
+        clients.clear()
     }
 
     void removeClient(WebTransportSession session) {

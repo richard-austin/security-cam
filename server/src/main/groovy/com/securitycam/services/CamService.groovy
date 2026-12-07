@@ -1,23 +1,24 @@
 package com.securitycam.services
 
-import com.google.gson.Gson
 import com.securitycam.configuration.Config
 import com.securitycam.controllers.Camera
 import com.securitycam.interfaceobjects.ObjectCommandResponse
-import org.apache.cxf.helpers.IOUtils
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
 import com.securitycam.enums.PassFail
 
 @Service
 class CamService {
-    @Autowired
     LogService logService
+    Config config
+    UtilsService utilsService
 
     @Autowired
-    Config config
-    @Autowired
-    UtilsService utilsService
+    CamServiceLogService(LogService logService, Config config,UtilsService utilsService ) {
+        this.logService = logService
+        this.config = config
+        this.utilsService = utilsService
+    }
 
     /**
      * getCameras: Get all cameras defined in the application.yml file

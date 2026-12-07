@@ -19,8 +19,12 @@ import org.springframework.web.servlet.view.RedirectView
 //@Order(Ordered.HIGHEST_PRECEDENCE)
 @ControllerAdvice
 class RestResponseEntityExceptionHandler {
-    @Autowired
     LogService logService
+
+    @Autowired
+    RestResponseEntityExceptionHandler(LogService logService) {
+        this.logService = logService
+    }
 
     // Exception handler for invalid method arguments
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -34,22 +38,22 @@ class RestResponseEntityExceptionHandler {
         })
         logService.cam.warn("MethodArgumentNotValidException ${errors.toString()}")
         String acceptHeader = req.getHeader("Accept")
-        if (acceptHeader.containsIgnoreCase("application/json") || acceptHeader.contains('*/*') )
+        if (acceptHeader.containsIgnoreCase("application/json") || acceptHeader.contains('*/*'))
             return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON).body(errors)
         else // Don't return json if the the request cannot handle it
             return ResponseEntity.internalServerError().contentType(new MediaType(acceptHeader)).body('')
     }
 
-   @ExceptionHandler(NoResourceFoundException.class)
+    @ExceptionHandler(NoResourceFoundException.class)
     RedirectView handleNoResourceFoundException(RedirectAttributes redirectAttributes, NoResourceFoundException ex) {
-       def requestUri = ex.getResourcePath()
-       def message = ex.getMessage()
-       def status = ex.statusCode
+        def requestUri = ex.getResourcePath()
+        def message = ex.getMessage()
+        def status = ex.statusCode
 
-       redirectAttributes.addFlashAttribute("requestUri", requestUri)
-       redirectAttributes.addFlashAttribute("message", message)
-       redirectAttributes.addFlashAttribute("status", status)
-       return new RedirectView("/error") //  new ResponseEntity<Object>(retVal, HttpStatus.NOT_FOUND).body("notFound")
+        redirectAttributes.addFlashAttribute("requestUri", requestUri)
+        redirectAttributes.addFlashAttribute("message", message)
+        redirectAttributes.addFlashAttribute("status", status)
+        return new RedirectView("/error") //  new ResponseEntity<Object>(retVal, HttpStatus.NOT_FOUND).body("notFound")
     }
 
     @ExceptionHandler(NVRRestMethodException.class)
@@ -79,6 +83,7 @@ class ErrorResponse {
     String exception
     String error
     String reason
+
     ErrorResponse(Exception ex, String error, String reason) {
         this.exception = ex.class.getName()
         this.error = error
@@ -88,7 +93,7 @@ class ErrorResponse {
     ErrorResponse(Exception ex) {
         exception = ex.class.getName()
         error = ex.getMessage()
-        reason = ex.getCause() != null ? ("Caused by: " + ex.getCause().getClass().getName() + ": " +  ex.getCause().getMessage()) : ""
+        reason = ex.getCause() != null ? ("Caused by: " + ex.getCause().getClass().getName() + ": " + ex.getCause().getMessage()) : ""
     }
 
     ErrorResponse(NVRRestMethodException ex) {

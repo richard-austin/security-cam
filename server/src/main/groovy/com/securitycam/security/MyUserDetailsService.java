@@ -16,9 +16,12 @@ import java.util.List;
 @Service("userDetailsService")
 public class MyUserDetailsService implements UserDetailsService {
 
-    @Autowired  // Tried the injection in constructor alternative to @Autowired (which the warning says is not recommended) but it results in userRepository being null
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
+    @Autowired
+    MyUserDetailsService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     // API
     @Override

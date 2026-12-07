@@ -180,8 +180,8 @@ public class OnvifDevice {
         HTTPConduit http = (HTTPConduit) deviceClient.getConduit();
         if (securityHandler != null) proxyFactory.getHandlers().add(securityHandler);
         HTTPClientPolicy httpClientPolicy = http.getClient();
-        httpClientPolicy.setConnectionTimeout(36000);
-        httpClientPolicy.setReceiveTimeout(32000);
+        httpClientPolicy.setConnectionTimeout(4000);
+        httpClientPolicy.setReceiveTimeout(3000);
         httpClientPolicy.setAllowChunking(false);
 
         return proxyFactory;

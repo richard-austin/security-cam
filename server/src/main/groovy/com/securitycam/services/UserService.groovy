@@ -14,13 +14,16 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 @Transactional
 class UserService {
-    @Autowired
     UserRepository userRepository
-    @Autowired
     RoleRepository roleRepository
+    private PasswordEncoder passwordEncoder
 
     @Autowired
-    private PasswordEncoder passwordEncoder
+    UserService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository
+        this.roleRepository = roleRepository
+        this.passwordEncoder = passwordEncoder
+    }
 
     User registerNewUserAccount(final UserDto accountDto) {
         if (userNameExists(accountDto.getUsername())) {

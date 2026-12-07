@@ -38,22 +38,22 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/user")
 class UserController {
 
-    @Autowired
     UserAdminService userAdminService
-
-    @Autowired
     UserRepository userRepository
-    @Autowired
     RoleRepository roleRepository
-
-    @Autowired
     PasswordEncoder passwordEncoder
-
-    @Autowired
     UtilsService utilsService
+    LogService logService
 
     @Autowired
-    LogService logService
+    UserController(UserAdminService userAdminService, UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder, UtilsService utilsService,  LogService logService) {
+        this.userAdminService = userAdminService
+        this.userRepository = userRepository
+        this.roleRepository = roleRepository
+        this.passwordEncoder = passwordEncoder
+        this.utilsService = utilsService
+        this.logService = logService
+    }
 
     @Secured(['ROLE_CLIENT', 'ROLE_CLOUD'])
     @PostMapping("/changePassword")

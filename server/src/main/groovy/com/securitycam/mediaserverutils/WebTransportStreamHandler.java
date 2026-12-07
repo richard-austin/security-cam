@@ -91,10 +91,9 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     /**
      * Constructor with custom scheduler and admission capacity.
      *
-
      * @param maxDelayedTasks maximum concurrent delayed tasks admitted
      */
-    private  WebTransportStreamHandler(ScheduledExecutorService ignored, int maxDelayedTasks) {
+    private WebTransportStreamHandler(ScheduledExecutorService ignored, int maxDelayedTasks) {
         this.maxDelayedTasks = maxDelayedTasks;
         this.delayAdmissionSemaphore = new Semaphore(maxDelayedTasks);
     }
@@ -108,15 +107,15 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
     @Override
     public void onSessionReady(@NonNull WebTransportSession session) {
-      //  logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
+        //  logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
 
         final String[] pathParts = session.path().split("&");
-        if(pathParts.length != 2) {
+        if (pathParts.length != 2) {
             logger.error("Incorrectly formed URL when opening a WebTransport stream {}", session.path());
             return;
         }
         String suuid = getSuuid(pathParts[0]);
-        if(utilsService.validateAccessToken(pathParts[1]))
+        if (utilsService.validateAccessToken(pathParts[1]))
             streams.addClient(session, suuid);
         else
             session.close();
@@ -125,19 +124,20 @@ public class WebTransportStreamHandler implements WebTransportHandler {
     @Override
     public void onSessionClosed(@NonNull WebTransportSession session) {
         final String[] pathParts = session.path().split("&");
-        if(pathParts.length != 2) {
+        if (pathParts.length != 2) {
             logger.error("Incorrectly formed URL found in onSessionClose{}", session.path());
-            return;
+            // pathParts[0] may contain the suuid if the pathParts is not the normal length
+            if (pathParts.length < 1)
+                return;
         }
         String suuid = getSuuid(pathParts[0]);
         streams.removeClient(session, suuid);
         try {
             session.drain();
-        }
-        catch(Exception ex) {
+        } catch (Exception ex) {
             logger.error("{} in onSessionClosed: {}", ex.getClass().getName(), ex.getMessage());
         }
-  //      logger.info("🔴 [TEST HANDLER] WebTransport Session Closed. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
+        //      logger.info("🔴 [TEST HANDLER] WebTransport Session Closed. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
     }
 
     @Override
@@ -155,6 +155,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
         String replyText = "ACK DG: " + content;
         session.createUniStream().thenAccept(ackStream -> ackStream.writeText(replyText).thenRun(ackStream::close));
     }
+
     private static String getSuuid(String uri) {
         if (uri == null) return null;
         return Arrays.stream(uri.split("\\?"))

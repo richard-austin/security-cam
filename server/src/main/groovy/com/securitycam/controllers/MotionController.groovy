@@ -131,14 +131,16 @@ class Camera {
 @RequestMapping("/motion")
 class MotionController
 {
-    @Autowired
     LogService logService
-
-    @Autowired
     MotionService motionService
+    Config config
 
     @Autowired
-    Config config
+    MotionController(LogService logService, MotionService motionService, Config config) {
+        this.logService = logService
+        this.motionService = motionService
+        this.config = config
+    }
 
     /**
      * getMotionEvents: Get the motion events for the given camera.

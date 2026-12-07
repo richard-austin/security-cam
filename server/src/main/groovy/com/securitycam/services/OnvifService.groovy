@@ -82,18 +82,22 @@ class DiscoveryResult {
 
 @Service
 class OnvifService {
-    @Autowired
     LogService logService
-    @Autowired
     CamService camService
-    @Autowired
     Sc_processesService sc_processesService
-    @Autowired
     Config config
-    @Autowired
     ConfigurationUpdateService configurationUpdateService
-    @Autowired
     RestfulInterfaceService restfulInterfaceService
+
+    @Autowired
+    OnvifService(LogService logService, CamService camService, Sc_processesService sc_processesService, Config config, ConfigurationUpdateService configurationUpdateService,  RestfulInterfaceService restfulInterfaceService) {
+        this.logService = logService
+        this.camService = camService
+        this.sc_processesService = sc_processesService
+        this.config = config
+        this.configurationUpdateService = configurationUpdateService
+        this.restfulInterfaceService = restfulInterfaceService
+    }
 
     private ExecutorService deviceUpdateExecutor = Executors.newSingleThreadExecutor()
 
@@ -304,7 +308,13 @@ class OnvifService {
                     setDefaults(cam)
 
                     PullPointHandlerContainer hc = new PullPointHandlerContainer(device, "", cam, restfulInterfaceService)
-                    hc.getEvents()
+                    try {
+                        hc.getEvents()
+                    }
+                    catch(Exception ex) {
+                        logService.cam.error("${ex.getClass().getName()} in OnvifService.getMediaProfiles(): ${ex.getMessage()}")
+                    }
+
                     cams.put('camera' + ++camNum, cam)
                 }
             })

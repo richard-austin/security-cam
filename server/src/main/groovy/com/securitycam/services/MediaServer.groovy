@@ -200,6 +200,7 @@ class MediaServer {
                         recordAAC.release()
                     } catch (Exception ignored) {
                     }
+                    streams.removeStream(camStreamId)
                     Thread.sleep(5000) // Wait 5 seconds to retry connect
                 }
             }

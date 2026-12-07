@@ -4,7 +4,6 @@ import com.securitycam.commands.DiscoverCameraDetailsCommand
 import com.securitycam.commands.GetSnapshotCommand
 import com.securitycam.commands.SetOnvifCredentialsCommand
 import com.securitycam.commands.UpdateCamerasCommand
-import com.securitycam.configuration.Config
 import com.securitycam.enums.PassFail
 import com.securitycam.interfaceobjects.ObjectCommandResponse
 import com.securitycam.validators.DiscoverCameraDetailsCommandValidator
@@ -31,14 +30,14 @@ import org.springframework.web.multipart.MultipartFile
 @RestController
 @RequestMapping("/onvif")
 class OnvifController {
-    @Autowired
     LogService logService
-
-    @Autowired
     OnvifService onvifService
 
     @Autowired
-    Config config
+    OnvifController(LogService logService, OnvifService onvifService) {
+        this.logService = logService
+        this.onvifService = onvifService
+    }
 
     @Secured(['ROLE_CLIENT', 'ROLE_CLOUD'])
     @PostMapping("/discover")

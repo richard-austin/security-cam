@@ -37,6 +37,14 @@ class Streams {
             streams.put(suuid, new Stream(suuid, json, true, logService))
     }
 
+    void removeStream(String suuid) {
+        if(streams.containsKey(suuid)) {
+            Stream stream = streams.get(suuid)
+            stream.removeAllClients()
+            streams.remove(suuid)
+        }
+    }
+
     void addClient(WebSocketSession session, String suuid) {
         if (streams.containsKey(suuid)) {
             def stream = streams[suuid]

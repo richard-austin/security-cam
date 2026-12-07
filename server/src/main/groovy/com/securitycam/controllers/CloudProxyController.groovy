@@ -15,8 +15,12 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/cloudProxy")
 class CloudProxyController {
-    @Autowired
     CloudProxyService cloudProxyService
+
+    @Autowired
+    CloudProxyController(CloudProxyService cloudProxyService) {
+        this.cloudProxyService = cloudProxyService
+    }
 
     @Secured(['ROLE_CLIENT'])
     @PostMapping("isTransportActive")

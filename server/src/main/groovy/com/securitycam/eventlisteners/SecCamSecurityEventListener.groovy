@@ -17,7 +17,12 @@ import org.springframework.stereotype.Component
  */
 @Component
 class SecCamSecurityEventListener implements ApplicationListener<AuthenticationSuccessEvent>, LogoutHandler {
-    @Autowired LogService logService
+    LogService logService
+
+    @Autowired
+    SecCamSecurityEventListener(LogService logService) {
+        this.logService = logService
+    }
 
     @Override
     void onApplicationEvent(AuthenticationSuccessEvent event) {
@@ -49,7 +54,13 @@ class SecCamSecurityEventListener implements ApplicationListener<AuthenticationS
  */
 @Component
 class SecCamAuthFailEventListener implements ApplicationListener<AbstractAuthenticationFailureEvent> {
-    @Autowired LogService logService
+    LogService logService
+
+    @Autowired
+    SecCamAuthFailEventListener(LogService logService) {
+        this.logService = logService
+    }
+
     @Override
     void onApplicationEvent(AbstractAuthenticationFailureEvent event) {
         String username = event?.authentication?.principal as String

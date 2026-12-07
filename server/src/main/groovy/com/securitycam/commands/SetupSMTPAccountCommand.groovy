@@ -1,9 +1,5 @@
 package com.securitycam.commands
 
-import com.securitycam.services.UserAdminService
-import com.securitycam.services.UtilsService
-import org.springframework.beans.factory.annotation.Autowired
-
 class SMTPData {
     boolean auth
     String username

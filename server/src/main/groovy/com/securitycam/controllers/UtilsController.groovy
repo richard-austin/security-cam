@@ -39,17 +39,18 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/utils")
 class UtilsController {
-    @Autowired
     UtilsService utilsService
-
-    @Autowired
     UserAdminService userAdminService
-
-    @Autowired
     LogService logService
+    RestfulInterfaceService restfulInterfaceService
 
     @Autowired
-    RestfulInterfaceService restfulInterfaceService
+    UtilsController(UtilsService utilsService, UserAdminService userAdminService, LogService logService, RestfulInterfaceService restfulInterfaceService) {
+        this.utilsService = utilsService
+        this.userAdminService = userAdminService
+        this.logService = logService
+        this.restfulInterfaceService = restfulInterfaceService
+    }
 
     /**
      * getTemperature: Get the core temperature (Raspberry pi only). This is called at intervals to keep the session alive

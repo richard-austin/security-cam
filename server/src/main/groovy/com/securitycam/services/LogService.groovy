@@ -13,8 +13,14 @@ import jakarta.annotation.PostConstruct
 class LogService implements ILogService {
 
     Logger cam = null
-    @Autowired
     Config config
+
+    @Autowired
+    LogService(Config config) {
+        this.config = config
+        cam = (Logger) LoggerFactory.getLogger('CAM')
+        LogService.logger = cam
+    }
 
     static Logger logger = null
 
@@ -24,14 +30,7 @@ class LogService implements ILogService {
                      level=='DEBUG' ? Level.DEBUG :
                      level=='TRACE' ? Level.TRACE :
                      level=='WARN' ? Level.WARN :
-                     level=='ERROR' ? Level.ERROR :
-                     level=='OFF' ? Level.OFF :
-                     level=='ALL' ? Level.ALL : Level.OFF)
-    }
-
-    LogService() {
-        cam = (Logger) LoggerFactory.getLogger('CAM')
-        LogService.logger = cam
+                     level=='ERROR' ? Level.ERROR : Level.OFF)
     }
 
     @PostConstruct

@@ -24,10 +24,14 @@ import org.springframework.web.servlet.support.RequestContextUtils
 @Controller
 @RequestMapping("/recover")
 class RecoverController {
-    @Autowired
     LogService logService
-    @Autowired
     UserAdminService userAdminService
+
+    @Autowired
+    RecoverController(LogService logService, UserAdminService userAdminService) {
+        this.logService = logService
+        this.userAdminService = userAdminService
+    }
 
     @RequestMapping("/forgotPassword")
     def forgotPassword(Model model, HttpServletRequest request) {

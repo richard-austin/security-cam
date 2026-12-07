@@ -41,8 +41,12 @@ class Smtp {
 @Configuration
 @ConfigurationProperties(prefix = "smtp")
 class Mail {
-    @Autowired
     Smtp smtp
+
+    @Autowired
+    Mail(Smtp smtp) {
+     this.smtp = smtp
+    }
 }
 
 @Configuration
@@ -56,15 +60,16 @@ class Config {
     String logLevel
     int camAdminHostPort
 
-    @Autowired
     Motion motion
-
-    @Autowired
     NVRWebServer nvrWebServer
-
-    @Autowired
     CloudProxy cloudProxy
+    Mail mail
 
     @Autowired
-    Mail mail
+    Config(Motion motion, NVRWebServer nvrWebServer, CloudProxy cloudProxy, Mail mail) {
+        this.motion = motion
+        this.nvrWebServer = nvrWebServer
+        this.cloudProxy = cloudProxy
+        this.mail = mail
+    }
 }
