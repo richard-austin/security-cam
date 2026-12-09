@@ -1,4 +1,4 @@
-import {Component, input, InputSignal, OnInit} from '@angular/core';
+import {Component, input, InputSignal, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Camera} from 'src/app/cameras/Camera';
 import {ReportingComponent} from 'src/app/reporting/reporting.component';
 import {UtilsService} from 'src/app/shared/utils.service';
@@ -17,6 +17,7 @@ export enum eMoveDirections {tiltUp, tiltDown, panLeft, panRight, zoomIn, zoomOu
     MatIcon,
     MatIconButton
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ptzbutton.component.scss']
 })
 export class PTZButtonComponent implements OnInit {

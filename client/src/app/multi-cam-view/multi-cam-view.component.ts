@@ -5,6 +5,7 @@ import {
   OnInit,
   Signal, viewChild,
   viewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {CameraService} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
@@ -21,6 +22,7 @@ import {SharedAngularMaterialModule} from '../shared/shared-angular-material/sha
   selector: 'app-multi-cam-view',
   templateUrl: './multi-cam-view.component.html',
   styleUrls: ['./multi-cam-view.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule, VideoComponent],
 })
 export class MultiCamViewComponent implements OnInit, AfterViewInit, OnDestroy {

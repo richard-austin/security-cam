@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, OnDestroy, OnInit, Signal, viewChild, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, Signal, viewChild, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {SetCameraParams, UtilsService} from '../shared/utils.service';
 import {CameraService, cameraType} from '../cameras/camera.service';
 import {Camera, CameraParams} from '../cameras/Camera';
@@ -12,6 +12,7 @@ import {SharedModule} from "../shared/shared.module";
   selector: 'app-camera-params',
   templateUrl: './camera-params.component.html',
   styleUrls: ['./camera-params.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class CameraParamsComponent implements OnInit, AfterViewInit, OnDestroy {

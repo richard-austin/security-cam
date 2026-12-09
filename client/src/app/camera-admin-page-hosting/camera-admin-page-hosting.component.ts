@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, OnDestroy, OnInit, Signal, viewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {CameraService} from '../cameras/camera.service';
 import {ActivatedRoute} from '@angular/router';
 import {ReportingComponent} from '../reporting/reporting.component';
@@ -17,6 +17,7 @@ import {MatButton} from "@angular/material/button";
     MatCardContent,
     MatButton
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./camera-admin-page-hosting.component.scss']
 })
 export class CameraAdminPageHostingComponent implements OnInit, AfterViewInit, OnDestroy {

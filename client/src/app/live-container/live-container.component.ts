@@ -6,6 +6,7 @@ import {
   OnInit,
   Signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {CameraService} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
@@ -27,6 +28,7 @@ import {ReportingComponent} from "../reporting/reporting.component";
     PTZControlsComponent,
     VideoComponent
 ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./live-container.component.scss']
 })
 export class LiveContainerComponent implements OnInit, AfterViewInit, OnDestroy {

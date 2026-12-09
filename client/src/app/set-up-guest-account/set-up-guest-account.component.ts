@@ -1,4 +1,4 @@
-import {Component, OnInit, Signal, viewChild} from '@angular/core';
+import {Component, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {AbstractControl, UntypedFormControl, UntypedFormGroup, Validators} from "@angular/forms";
 import {ReportingComponent} from "../reporting/reporting.component";
 import {HttpErrorResponse} from "@angular/common/http";
@@ -11,6 +11,7 @@ import {SharedAngularMaterialModule} from "../shared/shared-angular-material/sha
   selector: 'app-set-up-guest-account',
   templateUrl: './set-up-guest-account.component.html',
   styleUrls: ['./set-up-guest-account.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class SetUpGuestAccountComponent implements OnInit {

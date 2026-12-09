@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, Signal, viewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {CloudProxyService, IsMQConnected} from './cloud-proxy.service';
 import {ReportingComponent} from '../reporting/reporting.component';
 import {UtilsService} from '../shared/utils.service';
@@ -12,6 +12,7 @@ import {SharedAngularMaterialModule} from "../shared/shared-angular-material/sha
     selector: 'app-cloud-proxy',
     templateUrl: './cloud-proxy.component.html',
     styleUrls: ['./cloud-proxy.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class CloudProxyComponent implements OnInit, OnDestroy {

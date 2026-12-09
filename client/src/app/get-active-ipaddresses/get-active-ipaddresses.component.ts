@@ -5,7 +5,8 @@ import {
   inject,
   OnDestroy,
   OnInit,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {IPDetails} from '../shared/IPDetails';
 import {WifiUtilsService} from '../shared/wifi-utils.service';
@@ -18,6 +19,7 @@ import {SharedModule} from "../shared/shared.module";
   selector: 'app-get-active-ipaddresses',
   templateUrl: './get-active-ipaddresses.component.html',
   styleUrls: ['./get-active-ipaddresses.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class GetActiveIPAddressesComponent implements OnInit, AfterViewChecked, OnDestroy {

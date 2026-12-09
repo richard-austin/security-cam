@@ -1,4 +1,4 @@
-import {Component, OnInit, Signal, viewChild} from '@angular/core';
+import {Component, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {ReportingComponent} from '../reporting/reporting.component';
 import {MatCheckbox, MatCheckboxChange} from '@angular/material/checkbox';
 import {OnDestroy} from '@angular/core';
@@ -19,6 +19,7 @@ import {UtilsService} from "../shared/utils.service";
   selector: 'app-wifi-settings',
   templateUrl: './wifi-settings.component.html',
   styleUrls: ['./wifi-settings.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class WifiSettingsComponent implements OnInit, OnDestroy {

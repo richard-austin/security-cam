@@ -1,4 +1,4 @@
-import {Component, input, InputSignal, output, OutputEmitterRef} from '@angular/core';
+import {Component, input, InputSignal, output, OutputEmitterRef, ChangeDetectionStrategy} from '@angular/core';
 import {SharedAngularMaterialModule} from "../../shared/shared-angular-material/shared-angular-material.module";
 import {UtilsService} from "../../shared/utils.service";
 
@@ -8,6 +8,7 @@ import {UtilsService} from "../../shared/utils.service";
     SharedAngularMaterialModule
   ],
   templateUrl: './row-delete-confirm.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './row-delete-confirm.component.scss'
 })
 export class RowDeleteConfirmComponent {

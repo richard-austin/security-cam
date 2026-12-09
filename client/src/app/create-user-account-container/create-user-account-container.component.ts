@@ -6,13 +6,15 @@ import {
   OnDestroy,
   OnInit, Signal,
   viewChild,
-  ViewChild
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {fromEvent, merge, Subscription} from 'rxjs';
 
 @Component({
     selector: 'app-create-user-account-container',
     templateUrl: './create-user-account-container.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./create-user-account-container.component.scss'],
 })
 export class CreateUserAccountContainerComponent implements OnInit, AfterViewInit, OnDestroy {

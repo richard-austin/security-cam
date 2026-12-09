@@ -6,7 +6,8 @@ import {
   ElementRef,
   OnDestroy,
   OnInit,
-  viewChild, Signal
+  viewChild, Signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {VideoComponent} from '../video/video.component';
 import {Camera, Stream} from '../cameras/Camera';
@@ -46,6 +47,7 @@ Date.prototype.addDays = function (days: number): Date {
   selector: 'app-recording-control',
   templateUrl: './recording-control.component.html',
   styleUrls: ['./recording-control.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule, VideoComponent, AudioControlComponent],
 })
 export class RecordingControlComponent implements OnInit, AfterViewInit, OnDestroy {

@@ -2,7 +2,8 @@ import {
   AfterViewInit,
   Component, input, InputSignal, OnInit,
   output,
-  OutputEmitterRef
+  OutputEmitterRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {MatCard} from "@angular/material/card";
 import {MatSlider, MatSliderThumb} from "@angular/material/slider";
@@ -28,6 +29,7 @@ import {UtilsService} from "../../shared/utils.service";
     MatTooltip
   ],
   templateUrl: './audio-control.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './audio-control.component.scss'
 })
 class AudioControlComponent implements OnInit, AfterViewInit {

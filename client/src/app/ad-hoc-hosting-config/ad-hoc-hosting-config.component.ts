@@ -7,7 +7,8 @@ import {
   Signal,
   signal,
   TrackByFunction,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {SharedAngularMaterialModule} from "../shared/shared-angular-material/shared-angular-material.module";
 import {UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators} from "@angular/forms";
@@ -24,6 +25,7 @@ declare let objectHash: (obj: Object) => string;
   selector: 'app-ad-hoc-hosting-config',
   imports: [SharedAngularMaterialModule, SharedModule, RowDeleteConfirmComponent, RowDeleteConfirmComponent],
   templateUrl: './ad-hoc-hosting-config.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './ad-hoc-hosting-config.component.scss',
 })
 export class AdHocHostingConfigComponent implements OnInit, AfterViewChecked, OnDestroy {

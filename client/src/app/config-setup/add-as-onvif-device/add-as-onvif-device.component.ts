@@ -4,7 +4,8 @@ import {
   InputSignal,
   OnInit,
   output,
-  OutputEmitterRef
+  OutputEmitterRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -55,6 +56,7 @@ export function isValidDeviceIP(componentObject: AddAsOnvifDeviceComponent): Val
     SharedModule,
     SharedAngularMaterialModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true
 })
 export class AddAsOnvifDeviceComponent implements OnInit {

@@ -14,18 +14,19 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^21.2.10",
-    "@angular/cdk": "^21.2.9",
-    "@angular/common": "^21.2.10",
-    "@angular/compiler": "^21.0.9",
-    "@angular/core": "^21.2.10",
-    "@angular/forms": "^21.2.10",
-    "@angular/material": "^21.2.9",
-    "@angular/platform-browser": "^21.2.10",
-    "@angular/platform-browser-dynamic": "^21.2.10",
-    "@angular/router": "^21.2.10",
+    "@angular/animations": "^22.3.2",
+    "@angular/cdk": "^22.3.2",
+    "@angular/cli": "^22.3.0",
+    "@angular/common": "^22.3.2",
+    "@angular/compiler": "^22.3.2",
+    "@angular/core": "^22.3.2",
+    "@angular/forms": "^22.3.2",
+    "@angular/material": "^22.3.2",
+    "@angular/platform-browser": "^22.3.2",
+    "@angular/platform-browser-dynamic": "^22.3.2",
+    "@angular/router": "^22.3.2",
     "@stomp/stompjs": "^7.3.0",
-    "engine.io": "^6.6.7",
+    "engine.io": "6.6.13",
     "file-saver": "^2.0.5",
     "hls.js": "<=1.5.20",
     "moment": "^2.29.1",
@@ -38,12 +39,10 @@
     "zone.js": "~0.16.1"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^21.2.8",
-    "@angular/cli": "^21.2.8",
-    "@angular/compiler-cli": "^21.2.10",
+    "@angular-devkit/build-angular": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.2",
     "@types/jasmine": "~6.0.0",
     "@types/node": "^25.6.0",
-    "codelyzer": "^6.0.0",
     "jasmine-core": "~6.2.0",
     "jasmine-spec-reporter": "~7.0.0",
     "karma": "^6.4.3",
@@ -54,6 +53,6 @@
     "protractor": "~7.0.0",
     "ts-node": "~10.9.2",
     "tslint": "~6.1.0",
-    "typescript": "5.9.3"
+    "typescript": "6.0.3"
   }
 }

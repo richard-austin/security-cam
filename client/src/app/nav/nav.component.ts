@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, Signal, viewChild,} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {CameraService, cameraType} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
 import {ReportingComponent} from '../reporting/reporting.component';
@@ -17,6 +17,7 @@ import {MatCheckbox} from "@angular/material/checkbox";
   selector: 'app-nav',
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 class NavComponent implements OnInit, AfterViewInit, OnDestroy {

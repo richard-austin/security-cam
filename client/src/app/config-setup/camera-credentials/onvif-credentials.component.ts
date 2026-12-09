@@ -4,7 +4,8 @@ import {
   input,
   OnInit,
   output,
-  OutputEmitterRef
+  OutputEmitterRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {UntypedFormControl, UntypedFormGroup, Validators} from "@angular/forms";
 import {Camera} from 'src/app/cameras/Camera';
@@ -19,6 +20,7 @@ import {UtilsService} from "../../shared/utils.service";
   selector: 'app-camera-credentials',
   templateUrl: './onvif-credentials.component.html',
   styleUrls: ['./onvif-credentials.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     SharedModule,
     SharedAngularMaterialModule

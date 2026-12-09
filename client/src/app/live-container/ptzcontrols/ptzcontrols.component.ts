@@ -1,4 +1,4 @@
-import {Component, input, InputSignal, OnInit, Signal, viewChildren} from '@angular/core';
+import {Component, input, InputSignal, OnInit, Signal, viewChildren, ChangeDetectionStrategy} from '@angular/core';
 import {MatSlideToggle, MatSlideToggleChange} from '@angular/material/slide-toggle';
 import {Camera} from 'src/app/cameras/Camera';
 import {ReportingComponent} from 'src/app/reporting/reporting.component';
@@ -13,6 +13,7 @@ import {MatDivider} from "@angular/material/divider";
   selector: 'app-ptzcontrols',
   templateUrl: './ptzcontrols.component.html',
   styleUrls: ['./ptzcontrols.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedAngularMaterialModule, PTZButtonComponent, MatDivider, PresetButtonComponent, MatSlideToggle]
 })
 export class PTZControlsComponent implements OnInit {

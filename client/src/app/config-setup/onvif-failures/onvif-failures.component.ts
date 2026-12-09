@@ -5,7 +5,8 @@ import {
   InputSignal,
   OnInit,
   output,
-  OutputEmitterRef
+  OutputEmitterRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {CameraService} from "../../cameras/camera.service";
 import {Camera} from "../../cameras/Camera";
@@ -24,6 +25,7 @@ import {UtilsService} from "../../shared/utils.service";
     SharedModule,
     SharedAngularMaterialModule
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true
 })
 export class OnvifFailuresComponent implements OnInit, AfterViewInit {

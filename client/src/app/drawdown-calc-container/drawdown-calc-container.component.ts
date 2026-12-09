@@ -1,9 +1,10 @@
-import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, Signal, viewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {fromEvent, merge, Subscription} from "rxjs";
 
 @Component({
     selector: 'app-drawdown-calc-container',
     templateUrl: './drawdown-calc-container.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./drawdown-calc-container.component.scss'],
 })
 export class DrawdownCalcContainerComponent implements OnInit, AfterViewInit, OnDestroy {

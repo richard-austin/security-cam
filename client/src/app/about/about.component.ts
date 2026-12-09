@@ -1,4 +1,4 @@
-import {Component, OnInit, Signal, viewChild} from '@angular/core';
+import {Component, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UtilsService, Version} from "../shared/utils.service";
 import {ReportingComponent} from "../reporting/reporting.component";
 import {BaseUrl} from "../shared/BaseUrl/BaseUrl";
@@ -12,6 +12,7 @@ import {NgOptimizedImage} from "@angular/common";
   selector: 'app-about',
   templateUrl: './about.component.html',
   styleUrls: ['./about.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule, NgOptimizedImage]
 })
 export class AboutComponent implements OnInit {

@@ -1,4 +1,4 @@
-import {Component, Inject, OnInit} from '@angular/core';
+import {Component, Inject, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {UserIdleService} from "../angular-user-idle/angular-user-idle.service";
 
@@ -6,6 +6,7 @@ import {UserIdleService} from "../angular-user-idle/angular-user-idle.service";
     selector: 'app-idle-timeout-modal',
     templateUrl: './idle-timeout-modal.component.html',
     styleUrls: ['./idle-timeout-modal.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class IdleTimeoutModalComponent implements OnInit {

@@ -1,4 +1,4 @@
-import {Component, input, InputSignal, OnInit} from '@angular/core';
+import {Component, input, InputSignal, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgClass } from "@angular/common";
 import {MatButton} from "@angular/material/button";
@@ -8,6 +8,7 @@ export enum styles {success, warning, danger}
   selector: 'app-reporting',
   templateUrl: './reporting.component.html',
   styleUrls: ['./reporting.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     NgClass,
     MatButton

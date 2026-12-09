@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit, Signal, signal, viewChild,
   viewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {CameraService} from '../cameras/camera.service';
 import {Camera, CameraParamSpec, Stream} from "../cameras/Camera";
@@ -62,6 +63,7 @@ export function validateTrueOrFalse(fieldCondition: {}): ValidatorFn {
     RowDeleteConfirmComponent,
     ConfirmCanDeactivateComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [],
 })
 export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, AfterViewInit, AfterViewChecked, OnDestroy {

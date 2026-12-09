@@ -6,7 +6,8 @@ import {
   inject,
   OutputEmitterRef,
   input,
-  InputSignal
+  InputSignal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {SharedModule} from "../../shared/shared.module";
 import {SharedAngularMaterialModule} from "../../shared/shared-angular-material/shared-angular-material.module";
@@ -58,6 +59,7 @@ export function isValidMaskFileName(cameras: Map<string, Camera>): ValidatorFn {
   selector: 'app-recording-setup',
   templateUrl: './recording-setup.component.html',
   styleUrl: './recording-setup.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class RecordingSetupComponent implements OnInit, AfterViewInit {

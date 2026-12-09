@@ -5,7 +5,8 @@ import {
   inject,
   OnInit,
   Signal,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ReportingComponent} from '../reporting/reporting.component';
 import {timer} from 'rxjs';
@@ -21,6 +22,7 @@ import {SharedAngularMaterialModule} from "../shared/shared-angular-material/sha
   selector: 'app-get-local-wifi-details',
   templateUrl: './get-local-wifi-details.component.html',
   styleUrls: ['./get-local-wifi-details.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class GetLocalWifiDetailsComponent implements OnInit, AfterViewChecked, OnDestroy {
