@@ -8,11 +8,7 @@
 // Float32 with AAC, and the correct array type must be set up. Additionally, a very large amount of attenuation is
 // required (by setting the gain value) for Int16.
 
-interface iBufferStats {
-  update(val: number): void;
-  average() : number;
-  standardDeviation(): number;
-  reset(): void;
+interface IBufferLatencyControl {
   bufferTooLarge(bufferSize: number): boolean;
   getWorkingBufferSize(): number;
 }
@@ -54,104 +50,22 @@ class MyUnderlyingSink implements UnderlyingSink {
         emptyArray!: number[];
         autoLatencyControl: boolean;
         running = true;
-        bs: iBufferStats;
+        blc: IBufferLatencyControl;
 
         constructor() {
           super();
           /* BufferStats class must be declared here as it is instantiated in the AudioContext */
-          this.bs = new class BufferStats implements iBufferStats {
-            private arraySize = 5;
-            statsArray = new Array(this.arraySize);
-            arrayIndex = 0;
-            fullArray = false;
-            updated = false;
-            lastAverage = 0;
-            sdUpdated = false;
-            lastSd = 0;
-            /* @ts-ignore */
-            startTime = currentTime;
-            measurementWindowSecs = 20;
-            measuring = true;
-            maxBufferSize = 20;
-            workingBufferSize = 5;
-            maxBufferSizeHardLimit = 15;
-            workingBufferSizeHardLimit = 8;
-
-            update(val: number) {
-              if (this.measuring) {
-                this.updated = this.sdUpdated = true;
-                this.statsArray[this.arrayIndex++] = val;
-                if (!this.fullArray && this.arrayIndex === this.arraySize)
-                  this.fullArray = true;
-                if (this.arrayIndex >= this.arraySize)
-                  this.arrayIndex = 0;
-                /* @ts-ignore */
-                const timeNow = currentTime;
-                if (timeNow - this.startTime > this.measurementWindowSecs) {
-                  if (this.fullArray) {
-                    this.maxBufferSize = Math.round(this.average() + 3 + this.standardDeviation());
-                    this.workingBufferSize = Math.round(this.average() - this.standardDeviation());
-                    if (this.workingBufferSize < 1)
-                      this.workingBufferSize = 1;
-                    else if (this.workingBufferSize > this.workingBufferSizeHardLimit)
-                      this.workingBufferSize = this.workingBufferSizeHardLimit;
-
-                    /* Clamp maxBufferSize to maxBufferSizeHardLimit if greater than that value */
-                    this.maxBufferSize =
-                      this.maxBufferSize > this.maxBufferSizeHardLimit ?
-                        this.maxBufferSizeHardLimit :
-                        this.maxBufferSize;
-
-                    this.startTime = timeNow;
-                    this.measuring = false;
-                    console.debug("maxBufferSize set to ", this.maxBufferSize + " workingBufferSize set to " + this.workingBufferSize);
-                  } else {
-                    console.error("Moving average array not full, cannot calculate bufferSize");
-                  }
-                }
-              }
-            }
-
-            average() : number {
-              if (this.updated) {
-                let sum = 0;
-                for (let i = 0; i < this.arraySize; i++) {
-                  sum += this.statsArray[i];
-                }
-                this.lastAverage = sum / this.arraySize;
-                this.updated = false;
-              }
-              return this.lastAverage;
-            }
-
-            standardDeviation() : number {
-              if (this.sdUpdated) {
-                const average = this.average();
-                let variance = 0;
-                for (let i = 0; i < this.arraySize; i++) {
-                  variance += (this.statsArray[i] - average) ** 2;
-                }
-                variance /= this.arraySize;
-                this.lastSd = Math.sqrt(variance);
-                this.sdUpdated = false;
-              }
-              return this.lastSd;
-            }
+          this.blc = new class BufferLatencyControl implements IBufferLatencyControl {
+            readonly maxBufferSize = 3;
+            readonly workingBufferSize = 1;
 
             reset(): void {
-              this.arrayIndex = 0;
-              this.fullArray = false;
-              this.updated = false;
-              this.lastAverage = 0;
-              this.sdUpdated = false;
-              this.lastSd = 0;
               /* @ts-ignore */
               this.startTime = currentTime;
-              this.measuring = true;
             }
 
             bufferTooLarge(bufferSize: number): boolean {
-              const bufferTooLarge = !this.measuring && bufferSize > this.maxBufferSize;
+              const bufferTooLarge = bufferSize > this.maxBufferSize;
               if (bufferTooLarge)
                 this.reset();
               return bufferTooLarge;
@@ -161,7 +75,7 @@ class MyUnderlyingSink implements UnderlyingSink {
               return this.workingBufferSize;
             }
           }
-          ;
+
           this.arrays = [];
           this.array = [];
           this.arrayOffset = 0;
@@ -179,17 +93,15 @@ class MyUnderlyingSink implements UnderlyingSink {
               if (this.autoLatencyControl && !lastAutoLatencyControl) {
                 /* @ts-ignore */
                 this.port.postMessage("Auto latency control enabled");
-                this.bs.reset();
+               // this.bs.reset();
                 this.arrays = this.arrays.slice(this.arrays.length - 1);
               }
               lastAutoLatencyControl = this.autoLatencyControl;
               if (this.autoLatencyControl) {
-                this.bs.update(this.arrays.length);
-                /* Prevent audio latency build up due to delayed packets etc. */
-                if (this.bs.bufferTooLarge(this.arrays.length)) {
+                if (this.blc.bufferTooLarge(this.arrays.length)) {
                   /* @ts-ignore */
-                  this.port.postMessage("Reducing audio packets queue from " + this.arrays.length + " to " + this.bs.getWorkingBufferSize());
-                  while (this.arrays.length > this.bs.getWorkingBufferSize())
+                  this.port.postMessage("Reducing audio packets queue from " + this.arrays.length + " to " + this.blc.getWorkingBufferSize());
+                  while (this.arrays.length > this.blc.getWorkingBufferSize())
                     this.arrays.shift();
                 }
               }
