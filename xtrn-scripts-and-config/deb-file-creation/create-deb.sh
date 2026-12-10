@@ -27,9 +27,6 @@ mkdir -p security-cam_"${VERSION}"_arm64/var/security-cam/motion/conf.d
 
 mkdir -p security-cam_"${VERSION}"_arm64/var/security-cam/ftp
 
-# Create recording file location for up top 50 streams
-for ((i = 1 ; i < 51 ; i++ )); do mkdir -p security-cam_"${VERSION}"_arm64/var/security-cam/rec"$i"; done
-
 mkdir -p security-cam_"${VERSION}"_arm64/var/log/security-cam
 mkdir -p security-cam_"${VERSION}"_arm64/var/log/camera-recordings-service
 mkdir -p security-cam_"${VERSION}"_arm64/var/log/low-latency-media-server
