@@ -49,14 +49,17 @@ class MyUnderlyingSink implements UnderlyingSink {
         arrayOffset = 0;
         emptyArray!: number[];
         autoLatencyControl: boolean;
+        private latencyCorrectionOn = false;
         running = true;
         blc: IBufferLatencyControl;
+        private readonly dumpEveryNthPacket = 10;  // When arrays.lengh > maxBufferSize, dump every dumpEveryNthPacket
+        private packetDumpCount = 0;
 
         constructor() {
           super();
           /* BufferStats class must be declared here as it is instantiated in the AudioContext */
           this.blc = new class BufferLatencyControl implements IBufferLatencyControl {
-            readonly maxBufferSize = 3;
+            readonly maxBufferSize = 5;
             readonly workingBufferSize = 1;
 
             reset(): void {
@@ -80,6 +83,7 @@ class MyUnderlyingSink implements UnderlyingSink {
           this.array = [];
           this.arrayOffset = 0;
           this.autoLatencyControl = true;
+
           this.running = true;
           let lastAutoLatencyControl = this.autoLatencyControl;
           /* @ts-ignore */
@@ -98,11 +102,22 @@ class MyUnderlyingSink implements UnderlyingSink {
               }
               lastAutoLatencyControl = this.autoLatencyControl;
               if (this.autoLatencyControl) {
-                if (this.blc.bufferTooLarge(this.arrays.length)) {
-                  /* @ts-ignore */
-                  this.port.postMessage("Reducing audio packets queue from " + this.arrays.length + " to " + this.blc.getWorkingBufferSize());
-                  while (this.arrays.length > this.blc.getWorkingBufferSize())
-                    this.arrays.shift();
+                if (this.blc.bufferTooLarge(this.arrays.length) || this.latencyCorrectionOn) {
+                  if (!this.latencyCorrectionOn)
+                    /* @ts-ignore */
+                    this.port.postMessage("Reducing audio packets queue from " + this.arrays.length + " to " + this.blc.getWorkingBufferSize());
+
+                  this.latencyCorrectionOn = true;
+                  if (this.arrays.length > this.blc.getWorkingBufferSize()) {
+                    if (this.packetDumpCount === 0) {
+                      this.arrays.shift();
+                     // console.log("arrays.length reduced to " + this.arrays.length);
+                    }
+                    this.packetDumpCount = (this.packetDumpCount + 1) % this.dumpEveryNthPacket;
+                  } else {
+                    this.latencyCorrectionOn = false;
+                    this.packetDumpCount = 0;
+                  }
                 }
               }
             }
