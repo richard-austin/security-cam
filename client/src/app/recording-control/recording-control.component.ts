@@ -189,7 +189,7 @@ export class RecordingControlComponent implements OnInit, AfterViewInit, OnDestr
             this.reporting().errorMessage = error;
           }
         });
-        this.setInitialLevel(0.4, false, true);
+        this.setInitialLevel(0.4, false, 5);
       }
     } else {
       this.showInvalidInput(false);
@@ -375,7 +375,7 @@ export class RecordingControlComponent implements OnInit, AfterViewInit, OnDestr
     if (this.video().video) {
       this.video().video.muted = muted;
       this.volume = this.video().mediaFeeder.isMuted ? 0 : this.video().video.volume;
-      const audioLatencyControl = this.video()?.mediaFeeder?.audioStream?.getAudioLatencyControl()||false;
+      const audioLatencyControl = this.video()?.mediaFeeder?.audioStream?.getMaxAudioBufferSize()||5;
       const level = new AudioSettings(this.video().video.volume, muted, audioLatencyControl);
       NavComponent.setCookie(this.camKey, JSON.stringify(level), 600);
     }
@@ -392,8 +392,8 @@ export class RecordingControlComponent implements OnInit, AfterViewInit, OnDestr
     if (this?.video().video) {
       this.volume = volume;
       this.video().video.volume = this.volume;
-      const audioLatencyControl = this.video()?.mediaFeeder?.audioStream?.getAudioLatencyControl();
-      const level = new AudioSettings(volume, this.isMuted(), audioLatencyControl||false);
+      const audioLatencyControl = this.video()?.mediaFeeder?.audioStream?.getMaxAudioBufferSize();
+      const level = new AudioSettings(volume, this.isMuted(), audioLatencyControl||5);
       NavComponent.setCookie(this.camKey, JSON.stringify(level), 600);
     }
   }
@@ -414,7 +414,7 @@ export class RecordingControlComponent implements OnInit, AfterViewInit, OnDestr
     this.camKey = "rec-" + camKey;
   }
 
-  setInitialLevel(level: number, muted: boolean, audioLatencyControl: boolean) {
+  setInitialLevel(level: number, muted: boolean, audioLatencyControl: number) {
     this.getCamKey();
     let audioLevel: AudioSettings = new AudioSettings(level, muted, audioLatencyControl);
     if (this.camKey !== "") {

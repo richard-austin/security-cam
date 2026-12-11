@@ -27,7 +27,7 @@ import {AudioSettings} from "./AudioSettings";
   templateUrl: './video.component.html',
   styleUrls: ['./video.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [SharedModule, SharedAngularMaterialModule, FormsModule, AudioControlComponent]
+  imports: [SharedModule, SharedAngularMaterialModule, FormsModule, AudioControlComponent, AudioControlComponent]
 })
 export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   videoEl: Signal<ElementRef<HTMLVideoElement>> = viewChild.required<ElementRef<HTMLVideoElement>>('video');
@@ -107,7 +107,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   toggleMuteAudio() {
     if (this.mediaFeeder) {
       this.mediaFeeder.mute(!this.mediaFeeder.isMuted);
-      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, this.mediaFeeder.getAudioLatencyControl());
+      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, this.mediaFeeder.getMaxAudioBufferSize());
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
@@ -115,7 +115,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   mute(mute: boolean = true): void {
     if (this.mediaFeeder) {
       this.mediaFeeder.mute(mute);
-      const settings = new AudioSettings(this.mediaFeeder.volume, mute, this.mediaFeeder.getAudioLatencyControl());
+      const settings = new AudioSettings(this.mediaFeeder.volume, mute, this.mediaFeeder.getMaxAudioBufferSize());
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
@@ -123,15 +123,15 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   setVolume(volume: number) {
     if (this.mediaFeeder) {
       this.mediaFeeder.gain = volume;
-      const settings = new AudioSettings(volume, this.mediaFeeder.isMuted, this.mediaFeeder.getAudioLatencyControl());
+      const settings = new AudioSettings(volume, this.mediaFeeder.isMuted, this.mediaFeeder.getMaxAudioBufferSize());
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
 
-  audioLatencyLimiting(audioLatencyLimiting: boolean) {
+  audioBufferMaxSize(value: number) {
     if (this.mediaFeeder) {
-      this.mediaFeeder.setAutoLatencyControl(audioLatencyLimiting);
-      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, audioLatencyLimiting);
+      this.mediaFeeder.setAutoLatencyControl(value);
+      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, value);
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
@@ -161,7 +161,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.camKey = (isMulti ? 'multi-' : '') + camKey;
   }
 
-  setInitialAudioSettings(isMulti: boolean, level: number, muted: boolean, audioLatencyLimiting: boolean) {
+  setInitialAudioSettings(isMulti: boolean, level: number, muted: boolean, audioLatencyLimiting: number) {
     this.getCamKey(isMulti);
     let audioSettings: AudioSettings = new AudioSettings(level, muted, audioLatencyLimiting);
     if (this.camKey !== "") {
@@ -172,7 +172,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.setVolume(audioSettings.level !== undefined ? audioSettings.level : 0.4);
     this.mute(audioSettings.mute !== undefined ? audioSettings.mute : false);
-    this.audioLatencyLimiting(audioSettings.audioLatencyLimiting !== undefined ? audioSettings.audioLatencyLimiting : true);
+    this.audioBufferMaxSize(audioSettings.audioBufferMaxSize !== undefined ? audioSettings.audioBufferMaxSize : 0);
   }
 
   setSize(size: number, isRecording: boolean = false): void {

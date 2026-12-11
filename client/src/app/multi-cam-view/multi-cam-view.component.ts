@@ -79,7 +79,7 @@ export class MultiCamViewComponent implements OnInit, AfterViewInit, OnDestroy {
           let video: VideoComponent | undefined = this.videos()[index];
           if (video !== undefined && stream.defaultOnMultiDisplay) {
             video.setSource(cam, stream);
-            video.setInitialAudioSettings(true, 0.4, true, true);
+            video.setInitialAudioSettings(true, 0.4, true, 5);
             video.visible = true;
             const size = MultiCamViewComponent.colsToSize.get(this.cameraSvc.numColumns);
             if (typeof size == "number")

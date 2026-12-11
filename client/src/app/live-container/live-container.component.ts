@@ -65,7 +65,7 @@ export class LiveContainerComponent implements OnInit, AfterViewInit, OnDestroy 
     if (this.camera !== undefined && this.stream !== undefined) {
       if (this.video !== undefined) {
         this.video().setSource(this.camera, this.stream);
-        this.video().setInitialAudioSettings(false,0.4, false, true);
+        this.video().setInitialAudioSettings(false,0.4, false, 5);
         this.video().visible = true;
       }
     } else

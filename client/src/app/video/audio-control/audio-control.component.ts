@@ -10,10 +10,10 @@ import {MatSlider, MatSliderThumb} from "@angular/material/slider";
 import {FormsModule} from "@angular/forms";
 import {MatIcon} from "@angular/material/icon";
 import {MatIconButton} from "@angular/material/button";
-import {MatCheckbox, MatCheckboxChange} from "@angular/material/checkbox";
 import {NgStyle} from "@angular/common";
 import {MatTooltip} from "@angular/material/tooltip";
 import {UtilsService} from "../../shared/utils.service";
+import {MatFormField, MatLabel, MatOption, MatSelect, MatSelectChange} from "@angular/material/select";
 
 @Component({
   selector: 'app-audio-control',
@@ -24,9 +24,12 @@ import {UtilsService} from "../../shared/utils.service";
     FormsModule,
     MatSliderThumb,
     MatIconButton,
-    MatCheckbox,
     NgStyle,
-    MatTooltip
+    MatTooltip,
+    MatSelect,
+    MatOption,
+    MatFormField,
+    MatLabel
   ],
   templateUrl: './audio-control.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -35,14 +38,15 @@ import {UtilsService} from "../../shared/utils.service";
 class AudioControlComponent implements OnInit, AfterViewInit {
   muteAudio: OutputEmitterRef<boolean> = output<boolean>()
   setLevel = output<number>();
-  setAudioLatencyLimiting: OutputEmitterRef<boolean> =output<boolean>();
+  setAudioBufferSize: OutputEmitterRef<number> =output<number>();
   initialMuteState: InputSignal<boolean> = input<boolean>(false);
   initialLevel: InputSignal<number> = input.required<number>();
-  audioLatencyLimiting: InputSignal<boolean | undefined> = input<boolean | undefined>(undefined);
+  maxAudioBufferSize: InputSignal<number | undefined> = input<number | undefined>(undefined);
   lastLevel!: number;
 
   mute!: boolean;
   level!: number;
+  latencyLimit!: number;
 
   toggleMuteAudio() {
     this.mute = !this.mute;
@@ -62,8 +66,10 @@ class AudioControlComponent implements OnInit, AfterViewInit {
     return `${Math.round(value * 100)}`;
   }
 
-  setLatencyLimiting($event: MatCheckboxChange) {
-    this.setAudioLatencyLimiting.emit($event.checked);
+  setLatencyLimiting(change: MatSelectChange<number>) {
+    // @ts-ignore
+    this.latencyLimit = change != null ? change.value : 5;
+    this.setAudioBufferSize.emit(change?.value);
   }
 
   protected readonly UtilsService = UtilsService;

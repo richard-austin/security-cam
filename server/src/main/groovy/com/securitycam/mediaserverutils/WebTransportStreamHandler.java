@@ -107,7 +107,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
 
     @Override
     public void onSessionReady(@NonNull WebTransportSession session) {
-        //  logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
+        logger.info("🟢 [TEST HANDLER] New WebTransport Session Ready. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
 
         final String[] pathParts = session.path().split("&");
         if (pathParts.length != 2) {
@@ -132,12 +132,7 @@ public class WebTransportStreamHandler implements WebTransportHandler {
         }
         String suuid = getSuuid(pathParts[0]);
         streams.removeClient(session, suuid);
-        try {
-            session.drain();
-        } catch (Exception ex) {
-            logger.error("{} in onSessionClosed: {}", ex.getClass().getName(), ex.getMessage());
-        }
-        //      logger.info("🔴 [TEST HANDLER] WebTransport Session Closed. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
+        logger.info("🔴 [TEST HANDLER] WebTransport Session Closed. Path: {} | Session Stream ID: {}", session.path(), session.getSessionStreamId());
     }
 
     @Override

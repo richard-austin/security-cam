@@ -32,8 +32,8 @@
                   <app-audio-control [initialMuteState]="mediaFeeder.isMuted"
                                      (muteAudio)="toggleMuteAudio()" [initialLevel]="mediaFeeder.gain"
                                      (setLevel)="setVolume($event.valueOf())"
-                                     (setAudioLatencyLimiting)="audioLatencyLimiting($event.valueOf())"
-                                     [audioLatencyLimiting]="mediaFeeder.getAudioLatencyControl()">
+                                     (setAudioBufferSize)="audioBufferMaxSize($event.valueOf())"
+                                     [maxAudioBufferSize]="mediaFeeder.getMaxAudioBufferSize()">
                   </app-audio-control>
                 }
                 <div>

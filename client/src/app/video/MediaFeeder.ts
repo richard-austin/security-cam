@@ -27,7 +27,7 @@ class MediaFeeder {
   // @ts-ignore
   audioStream: AudioStream | undefined;
   muted: boolean = false;
-  private audioLatencyControl: boolean = true;
+  private audioBufferMaxSize: number = 0;
   volume: number = 0.4;
   isStalled: boolean = false;
   protected _noAudio: boolean = false;
@@ -114,7 +114,7 @@ class MediaFeeder {
         // If selecting a cam immediately after another, keep the gian and muting status from beforer
         this.audioStream.setMuting(this.muted);
         this.audioStream.setGain(this.volume);
-        this.audioStream.setAutoLatencyControl(this.audioLatencyControl);
+        this.audioStream.setAudioBufferMaxSize(this.audioBufferMaxSize);
       }
 
       const audioWriter: WritableStreamDefaultWriter | undefined = this.audioStream?.getWriter();
@@ -133,7 +133,7 @@ class MediaFeeder {
             });
             console.log("LatencyChasingEvent: " + data);
           };
-          this.audioStream.setAutoLatencyControl(this.audioLatencyControl);
+          this.audioStream.setAudioBufferMaxSize(this.audioBufferMaxSize);
         }
       }
       this.video.preload = "none";
@@ -234,15 +234,15 @@ class MediaFeeder {
 
   /**
    * setAutoLatencyControl: Enable/disable auto audio latency limiting on live streams
-   * @param autoLatencyControl
+   * @param audioBufferMaxSize
    */
-  setAutoLatencyControl(autoLatencyControl: boolean) {
-    this.audioStream?.setAutoLatencyControl(autoLatencyControl);
-    this.audioLatencyControl = autoLatencyControl;
+  setAutoLatencyControl(audioBufferMaxSize: number) {
+    this.audioStream?.setAudioBufferMaxSize(audioBufferMaxSize);
+    this.audioBufferMaxSize = audioBufferMaxSize;
   }
 
-  getAudioLatencyControl() {
-    return this.audioStream?.getAudioLatencyControl()||false;
+  getMaxAudioBufferSize() {
+    return this.audioStream?.getMaxAudioBufferSize()||5;
   }
 
   set gain(volume: number) {

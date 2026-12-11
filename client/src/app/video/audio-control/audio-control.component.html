@@ -1,19 +1,30 @@
-<div class="audio-control" [ngStyle]="audioLatencyLimiting() === undefined ? {'margin-top': '30px'} : {}">
+<div class="audio-control" [ngStyle]="maxAudioBufferSize() === undefined ? {'margin-top': '30px'} : {}">
   <mat-card>
-    @if(audioLatencyLimiting() !== undefined) {
+    @if (maxAudioBufferSize() !== undefined) {
       <div>
-        <mat-checkbox
-          matTooltip="{{!audioLatencyLimiting() ? 'Check' : 'Uncheck'}} to {{!audioLatencyLimiting() ? 'enable' : 'disable'}} audio latency limiting"
-          [matTooltipShowDelay]="UtilsService.toolTipDelay"
-          matTooltipClass="tooltip"
-          (change)="setLatencyLimiting($event)" [ngModel]="audioLatencyLimiting()" labelPosition="after">Audio latency limiting</mat-checkbox>
+        <mat-form-field appearance="outline">
+          <mat-label>Set max audio buffer size</mat-label>
+          <mat-select
+            [matTooltip]="'Select maximum buffer size before audio latency limiting starts, or Off to disable latency limiting'"
+            [matTooltipShowDelay]="UtilsService.toolTipDelay" matTooltipClass="tooltip"
+            [value]="maxAudioBufferSize()" (selectionChange)="setLatencyLimiting($event)">
+
+            <mat-option [value]="0">Off</mat-option>
+            <mat-option [value]="2">2</mat-option>
+            <mat-option [value]="3">3</mat-option>
+            <mat-option [value]="4">4</mat-option>
+            <mat-option [value]="5">5</mat-option>
+            <mat-option [value]="7">7</mat-option>
+            <mat-option [value]="10">10</mat-option>
+          </mat-select>
+        </mat-form-field>
       </div>
     }
     <div>
       <button mat-icon-button (click)="toggleMuteAudio()"
-               matTooltip="Click to {{mute ? 'unmute' : 'mute'}} audio"
-               [matTooltipShowDelay]="UtilsService.toolTipDelay"
-               matTooltipClass="tooltip">
+              matTooltip="Click to {{mute ? 'unmute' : 'mute'}} audio"
+              [matTooltipShowDelay]="UtilsService.toolTipDelay"
+              matTooltipClass="tooltip">
         <mat-icon>{{ mute ? 'volume_off' : 'volume_up' }}</mat-icon>
       </button>
       <span></span>
