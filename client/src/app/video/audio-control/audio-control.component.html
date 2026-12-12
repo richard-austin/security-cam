@@ -5,7 +5,7 @@
         <mat-form-field appearance="outline">
           <mat-label>Set max audio buffer size</mat-label>
           <mat-select
-            [matTooltip]="'Select maximum buffer size before audio latency limiting starts, or Off to disable latency limiting'"
+            [matTooltip]="'Select maximum buffer size before audio latency limiting starts, or Off to disable latency limiting. If the main audio button flashes red on frequent occasions, this setting is most likely too low and you should increase it slightly'"
             [matTooltipShowDelay]="UtilsService.toolTipDelay" matTooltipClass="tooltip"
             [value]="maxAudioBufferSize()" (selectionChange)="setLatencyLimiting($event)">
 
