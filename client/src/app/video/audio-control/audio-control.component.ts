@@ -10,7 +10,7 @@ import {MatSlider, MatSliderThumb} from "@angular/material/slider";
 import {FormsModule} from "@angular/forms";
 import {MatIcon} from "@angular/material/icon";
 import {MatIconButton} from "@angular/material/button";
-import {NgStyle} from "@angular/common";
+import {NgClass} from "@angular/common";
 import {MatTooltip} from "@angular/material/tooltip";
 import {UtilsService} from "../../shared/utils.service";
 import {MatFormField, MatLabel, MatOption, MatSelect, MatSelectChange} from "@angular/material/select";
@@ -24,12 +24,12 @@ import {MatFormField, MatLabel, MatOption, MatSelect, MatSelectChange} from "@an
     FormsModule,
     MatSliderThumb,
     MatIconButton,
-    NgStyle,
     MatTooltip,
     MatSelect,
     MatOption,
     MatFormField,
-    MatLabel
+    MatLabel,
+    NgClass
   ],
   templateUrl: './audio-control.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

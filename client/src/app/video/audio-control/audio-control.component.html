@@ -1,4 +1,4 @@
-<div class="audio-control" [ngStyle]="maxAudioBufferSize() === undefined ? {'margin-top': '30px'} : {}">
+<div [ngClass]="maxAudioBufferSize() !== undefined ? 'audio-control' : 'audio-control-recording'">
   <mat-card>
     @if (maxAudioBufferSize() !== undefined) {
       <div>
