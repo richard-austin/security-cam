@@ -123,7 +123,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   setVolume(volume: number) {
     if (this.mediaFeeder) {
       this.mediaFeeder.gain = volume;
-      const settings = new AudioSettings(volume, this.mediaFeeder.isMuted, this.mediaFeeder.getMaxAudioBufferSize());
+      const settings = new AudioSettings(volume, this.mediaFeeder.isMuted, this.mediaFeeder.getMaxAudioBufferSize() );
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }

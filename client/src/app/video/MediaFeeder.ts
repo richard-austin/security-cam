@@ -242,7 +242,7 @@ class MediaFeeder {
   }
 
   getMaxAudioBufferSize() {
-    return this.audioStream?.getMaxAudioBufferSize();
+    return this.audioStream?.getMaxAudioBufferSize()||0;
   }
 
   set gain(volume: number) {

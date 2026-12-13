@@ -94,7 +94,7 @@ class AudioWorker {
 
   async setUpWebTransportConnection() {
     const options: WebTransportOptions = {};
-    console.log("Audio certHashBase64: "+this.certHashBase64);
+    console.log("certHashBase64: "+this.certHashBase64);
     if (this.certHashBase64 !== "") {
       const binaryHash = Uint8Array.from(atob(this.certHashBase64), (c) => c.charCodeAt(0));
       options.serverCertificateHashes = [{algorithm: 'sha-256', value: binaryHash}];

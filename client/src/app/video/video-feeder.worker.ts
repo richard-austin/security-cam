@@ -13,7 +13,7 @@ addEventListener('message', ({data}) => {
     if (typeof VideoDecoder !== 'undefined') {
       videoFeeder = new VideoFeeder(data.url, h264HardwareDecoding, data.certBase64)
       const url: string = data.url;
-      if(url.startsWith("http"))
+      if (url.startsWith("http"))
         videoFeeder.setUpWebTransportConnection();
       else
         videoFeeder.setUpWebsocketConnection();
@@ -47,6 +47,7 @@ export class VideoFeeder {
   private started = false;
   private codec = ""; // https://wiki.whatwg.org/wiki/Video_type_parameters
   private certBase64: string;
+
   constructor(url: string, h264HardwareDecoding: string, certBase64: string) {
     this.certBase64 = certBase64;
     this.h264HardwareDecoding = h264HardwareDecoding === "true";
@@ -147,8 +148,8 @@ export class VideoFeeder {
 
   }
 
-  onStreamMessage = (data: Uint8Array)=> {
-    let Utf8ArrayToStr= (array: Uint8Array): string => {
+  onStreamMessage = (data: Uint8Array) => {
+    let Utf8ArrayToStr = (array: Uint8Array): string => {
       let out, i, len;
       out = '';
       len = array.length;
@@ -163,16 +164,14 @@ export class VideoFeeder {
     if (!this.started) {
       let array = data;
       if (data instanceof Uint8Array)
-        console.log("array[0] === " + array[0])
-
-      if (array[0] === 9) {
-        let decoded_arr = array.slice(1);
-        this.codec = Utf8ArrayToStr(decoded_arr);
-        this.isHEVC = this.codec.includes("hvc1")
-        console.log('first video packet with codec data: ' + this.codec);
-        this.started = true;
-      } else
-        console.error("No video codec was found")
+        if (array[0] === 9) {
+          let decoded_arr = array.slice(1);
+          this.codec = Utf8ArrayToStr(decoded_arr);
+          this.isHEVC = this.codec.includes("hvc1")
+          console.log('first video packet with codec data: ' + this.codec);
+          this.started = true;
+        } else
+          console.error("No video codec was found")
     } else {
       this.processChunk(data.buffer as ArrayBuffer).then();
     }
@@ -183,7 +182,7 @@ export class VideoFeeder {
 
   setUpWebTransportConnection() {
     this.webTransportClient = new UniStreamWebTransportClient(this.url, this.onStreamMessage)
-    if(this.certBase64 === "")
+    if (this.certBase64 === "")
       this.webTransportClient.connect().then(() => {
         console.log("Connected");
       });
@@ -192,6 +191,7 @@ export class VideoFeeder {
         console.log("Connected");
       });
   }
+
   resetTimeout() {
     clearTimeout(this.timeout);
     this.timeout = setTimeout(() => {
