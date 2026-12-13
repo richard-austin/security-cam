@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import {timer} from "rxjs";
+import {VideoFeeder} from "src/app/video/video-feeder.worker";
 
 let audioFeeder: AudioWorker;
 addEventListener('message', ({data}) => {
@@ -76,17 +77,7 @@ class AudioWorker {
 
     this.ws.onmessage = async (event: MessageEvent) => {
       if (!this.started) {
-        let array = new Uint8Array(event.data)
-        if (array[0] === 9) {
-          let decoded_arr = array.slice(1);
-          let audioInfo = JSON.parse(this.Utf8ArrayToStr(decoded_arr));
-          this.config.codec = audioInfo.codec_name == "aac" ? "mp4a.40.2" : "alaw";
-          this.config.sampleRate = parseInt(audioInfo.sample_rate);
-          this.audioDecoder.configure(this.config);
-          console.log('first audio packet with codec data: ' + this.config.codec+" sample rate: "+this.config.sampleRate);
-          this.started = true;
-        } else
-          console.error("No audio codec was found")
+        this.setUpDecoder(event.data);
       } else {
         // @ts-ignore
         const eac = new EncodedAudioChunk({
@@ -119,17 +110,7 @@ class AudioWorker {
         const {value, done} = await reader.read();
         if (done) break;
         if (!this.started) {
-          let array = new Uint8Array(value)
-          if (array[0] === 9) {
-            let decoded_arr = array.slice(1);
-            let audioInfo = JSON.parse(this.Utf8ArrayToStr(decoded_arr));
-            this.config.codec = audioInfo.codec_name == "aac" ? "mp4a.40.2" : "alaw";
-            this.config.sampleRate = parseInt(audioInfo.sample_rate);
-            this.audioDecoder.configure(this.config);
-            console.log('first audio packet with codec data: ' + this.config.codec+" sample rate: "+this.config.sampleRate);
-            this.started = true;
-          } else
-            console.error("No audio codec was found")
+          this.setUpDecoder(value);
         } else {
           // @ts-ignore
           const eac = new EncodedAudioChunk({
@@ -146,6 +127,19 @@ class AudioWorker {
     }
   }
 
+  setUpDecoder(packet: any) {
+    let array = new Uint8Array(packet);
+    if (array[0] === 9) {
+      let decoded_arr = array.slice(1);
+      let audioInfo = JSON.parse(VideoFeeder.Utf8ArrayToStr(decoded_arr));
+      this.config.codec = audioInfo.codec_name == "aac" ? "mp4a.40.2" : "alaw";
+      this.config.sampleRate = parseInt(audioInfo.sample_rate);
+      this.audioDecoder.configure(this.config);
+      console.log('first audio packet with codec data: ' + this.config.codec+" sample rate: "+this.config.sampleRate);
+      this.started = true;
+    } else
+      console.error("No audio codec was found")
+  }
   resetTimeout = () => {
     clearTimeout(this.timeout);
     this.timeout = setTimeout(() => {
@@ -169,17 +163,5 @@ class AudioWorker {
       this.ws.close();
     if(this.webTransport)
       this.webTransport.close();
-  }
-
-  Utf8ArrayToStr(array: Uint8Array): string {
-    let out, i, len;
-    out = '';
-    len = array.length;
-    i = 0;
-    while (i < len) {
-      out += String.fromCharCode(array[i]);
-      ++i;
-    }
-    return out;
   }
 }

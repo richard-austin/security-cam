@@ -10,7 +10,6 @@ import {MatSlider, MatSliderThumb} from "@angular/material/slider";
 import {FormsModule} from "@angular/forms";
 import {MatIcon} from "@angular/material/icon";
 import {MatIconButton} from "@angular/material/button";
-import {NgClass} from "@angular/common";
 import {MatTooltip} from "@angular/material/tooltip";
 import {UtilsService} from "../../shared/utils.service";
 import {MatFormField, MatLabel, MatOption, MatSelect, MatSelectChange} from "@angular/material/select";
@@ -29,7 +28,6 @@ import {MatFormField, MatLabel, MatOption, MatSelect, MatSelectChange} from "@an
     MatOption,
     MatFormField,
     MatLabel,
-    NgClass
   ],
   templateUrl: './audio-control.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -68,7 +66,7 @@ class AudioControlComponent implements OnInit, AfterViewInit {
 
   setLatencyLimiting(change: MatSelectChange<number>) {
     // @ts-ignore
-    this.latencyLimit = change != null ? change.value : 5;
+    this.latencyLimit = change != null ? change.value : 0;
     this.setAudioBufferSize.emit(change?.value);
   }
 

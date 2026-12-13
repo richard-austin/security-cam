@@ -8,11 +8,11 @@
 // Float32 with AAC, and the correct array type must be set up. Additionally, a very large amount of attenuation is
 // required (by setting the gain value) for Int16.
 
-interface IBufferLatencyControl {
-  bufferTooLarge(bufferSize: number): boolean;
-  getWorkingBufferSize(): number;
-  set maxBufferSize(value: number);
-}
+// interface IBufferLatencyControl {
+//   bufferTooLarge(bufferSize: number): boolean;
+//   getWorkingBufferSize(): number;
+//   set maxBufferSize(value: number);
+// }
 
 class MyUnderlyingSink implements UnderlyingSink {
   ac: AudioContext;
@@ -52,78 +52,26 @@ class MyUnderlyingSink implements UnderlyingSink {
         audioBufferMaxSize: number;
         private latencyCorrectionOn = false;
         running = true;
-        blc: IBufferLatencyControl;
-        private readonly dumpEveryNthPacket = 10;  // When arrays.lengh > maxBufferSize, dump every dumpEveryNthPacket
-        private packetDumpCount = 0;
 
         constructor() {
           super();
-          /* BufferStats class must be declared here as it is instantiated in the AudioContext */
-          this.blc = new class BufferLatencyControl implements IBufferLatencyControl {
-            _maxBufferSize = 5;
-            readonly workingBufferSize = 1;
-
-            reset(): void {
-              /* @ts-ignore */
-              this.startTime = currentTime;
-            }
-
-            bufferTooLarge(bufferSize: number): boolean {
-              const bufferTooLarge = bufferSize > this._maxBufferSize;
-              if (bufferTooLarge)
-                this.reset();
-              return bufferTooLarge;
-            }
-
-            getWorkingBufferSize(): number {
-              return this.workingBufferSize;
-            }
-
-            set maxBufferSize(value: number) {
-              this._maxBufferSize = value;
-            }
-          }
-
           this.arrays = [];
           this.array = [];
           this.arrayOffset = 0;
-          this.audioBufferMaxSize = 5;
+          this.audioBufferMaxSize = 0;
 
           this.running = true;
-          let lastAutoLatencyControl = this.audioBufferMaxSize;
           /* @ts-ignore */
           this.port.onmessage = ({data}) => {
             if (data?.type === 'shutdown') {
               this.running = false;
               console.log("running = false");
             } else {
-              /*      console.log("Pushing, data length = "+data?.length); */
               this.arrays.push(data);
-              if (this.audioBufferMaxSize !== lastAutoLatencyControl) {
-                /* @ts-ignore */
-                this.port.postMessage("Auto latency control set to "+this.audioBufferMaxSize !== 0 ? this.audioBufferMaxSize : "off");
-                this.blc.maxBufferSize = this.audioBufferMaxSize;
-             //   this.arrays = this.arrays.slice(this.arrays.length - 1);
-              }
-              lastAutoLatencyControl = this.audioBufferMaxSize;
-              if (this.audioBufferMaxSize !== 0) {
-                if (this.blc.bufferTooLarge(this.arrays.length) || this.latencyCorrectionOn) {
-                  if (!this.latencyCorrectionOn)
-                    /* @ts-ignore */
-                    this.port.postMessage("Reducing audio packets queue from " + this.arrays.length + " to " + this.blc.getWorkingBufferSize());
-
-                  this.latencyCorrectionOn = true;
-                  if (this.arrays.length > this.blc.getWorkingBufferSize()) {
-                    if (this.packetDumpCount === 0) {
-                      this.arrays.shift();
-                     // console.log("arrays.length reduced to " + this.arrays.length);
-                    }
-                    this.packetDumpCount = (this.packetDumpCount + 1) % this.dumpEveryNthPacket;
-                  } else {
-                    this.latencyCorrectionOn = false;
-                    this.packetDumpCount = 0;
-                  }
-                }
+              if (this.arrays.length > this.audioBufferMaxSize && this.latencyCorrectionOn) {
+                // @ts-ignore
+                this.port.postMessage("Reducing audio packets queue from " + this.arrays.length);
+                this.arrays.shift(); // Drop the earliest packet
               }
             }
           }
@@ -133,6 +81,8 @@ class MyUnderlyingSink implements UnderlyingSink {
         /* Audio worklet processor function */
         process(inputs: number[][][], outputs: number[][][], parameters: {[key: string]: any[]}) {
           this.audioBufferMaxSize = parameters["audioBufferMaxSize"][0];
+          this.latencyCorrectionOn = this.audioBufferMaxSize > 0;
+
           if (this.array.length === 0 && this.arrays.length === 0) {
             return true;
           }
@@ -249,18 +199,17 @@ export class AudioStream {
     const context = node?.context;
     if (node && context) {
       const param = node.parameters.get("audioBufferMaxSize");
-
       if(param)
-        param.value = maxSize ? maxSize : 5;
+        param.value = maxSize;
     }
   }
 
   getMaxAudioBufferSize(): number {
     const node = this.underlyingSink?.node;
     if (node) {
-      return node.parameters.get("audioBufferMaxSize")?.value || 5;
+      return node.parameters.get("audioBufferMaxSize")?.value || 0;
     }
-    return 5;
+    return 0;
   }
 
   async terminate() {

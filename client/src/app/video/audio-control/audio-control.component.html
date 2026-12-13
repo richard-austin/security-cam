@@ -1,4 +1,4 @@
-<div [ngClass]="maxAudioBufferSize() !== undefined ? 'audio-control' : 'audio-control-recording'">
+<div [class]="maxAudioBufferSize() !== undefined ? 'audio-control' : 'audio-control-recording'">
   <mat-card>
     @if (maxAudioBufferSize() !== undefined) {
       <div>

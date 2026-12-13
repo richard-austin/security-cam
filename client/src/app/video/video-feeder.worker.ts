@@ -29,7 +29,7 @@ addEventListener('message', ({data}) => {
   }
 });
 
-class VideoFeeder {
+export class VideoFeeder {
   private decoder!: VideoDecoder;
   private firstKeyFrameReceived: boolean = false;
   private buffer = new Uint8Array();
@@ -102,7 +102,7 @@ class VideoFeeder {
         let array = new Uint8Array(event.data)
         if (array[0] === 9) {
           let decoded_arr = array.slice(1);
-          this.codec = this.Utf8ArrayToStr(decoded_arr);
+          this.codec = VideoFeeder.Utf8ArrayToStr(decoded_arr);
           this.isHEVC = this.codec.includes("hvc1")
           console.log('first video packet with codec data: ' + this.codec);
           this.started = true;
@@ -298,7 +298,7 @@ class VideoFeeder {
     }
   }
 
-  Utf8ArrayToStr(array: Uint8Array): string {
+  static Utf8ArrayToStr(array: Uint8Array): string {
     let out, i, len;
     out = '';
     len = array.length;
