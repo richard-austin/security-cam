@@ -1,4 +1,14 @@
-import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  Signal,
+  viewChild,
+  ChangeDetectionStrategy,
+  isDevMode
+} from '@angular/core';
 import {CameraService, cameraType} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
 import {ReportingComponent} from '../reporting/reporting.component';
@@ -306,9 +316,12 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.useCachingCheckBox().checked = useCaching === "true";
 
-    this.utilsService.getCertHashBase64().subscribe((response) => {
-      NavComponent.setCookie("certBase64", response, 600);
-    });
+    if(isDevMode()) {
+      this.utilsService.getCertHashBase64().subscribe((response) => {
+        NavComponent.setCookie("certBase64", response, 600);
+      });
+    } else
+      NavComponent.setCookie("certBase64", "", 600);
 
     this.utilsService.getCurrentWebTransportAccessToken().subscribe();
 
