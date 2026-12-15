@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
 import {timer} from "rxjs";
-import {VideoFeeder} from "src/app/video/video-feeder.worker";
+import {VideoFeeder} from "src/app/video/video-feeder";
 
 let audioFeeder: AudioWorker;
 addEventListener('message', ({data}) => {
@@ -49,7 +49,7 @@ class AudioWorker {
   private webTransport!: WebTransport;
   private noRestart: boolean = false;
   private started = false;
-  private certHashBase64: string;
+  private readonly certHashBase64: string;
 
   constructor(url: string, certHashBase64: string) {
     this.certHashBase64 = certHashBase64;

@@ -139,7 +139,7 @@ class MediaFeeder {
 
       if (typeof Worker !== 'undefined') {
         // Create a new video feeder web worker
-        this.videoWorker = new Worker(new URL('./video-feeder.worker', import.meta.url));
+        this.videoWorker = new Worker(new URL(/* webpackChunkName: "video-feeder" */'./video-feeder.worker', import.meta.url));
         this.videoWorker.postMessage(videoWriteable, [videoWriteable]);
         this.videoWorker.onmessage = async ({data}) => {
           if (data.heartbeat) {
@@ -157,10 +157,12 @@ class MediaFeeder {
         };
         const accessToken = '&' + webTransportAccessToken();
         const h264HwDecode = NavComponent.getCookie("hardwareDecoding");  // Get H264 hardware decoding user preference
+        console.log("video url: " + url + " accessToken: " + accessToken);
         this.videoWorker.postMessage({url: url + accessToken, h264HardwareDecoding: h264HwDecode, certBase64: NavComponent.getCookie("certBase64")})
         if (this.stream.audio) {
           // Create a new audio feeder web worker
-          this.audioWorker = new Worker(new URL('audio-feeder.worker', import.meta.url));
+          this.audioWorker = new Worker(new URL(/* webpackChunkName: "audio-feeder" */ './audio-feeder.worker', import.meta.url));
+          this.audioWorker.postMessage({url: url + 'a' + accessToken, certHashBase64: NavComponent.getCookie("certBase64")})
           this.video.onplaying = () => {
             this.audioWorker.onmessage = async ({data}) => {
               if (!data.warningMessage && !data.closed) {
@@ -176,7 +178,6 @@ class MediaFeeder {
               }
             }
           }
-          this.audioWorker.postMessage({url: url + 'a' + accessToken, certHashBase64: NavComponent.getCookie("certBase64")})
         }
       } else {
         this.reporting.warningMessage = "Web workers are not supported in this environment";
