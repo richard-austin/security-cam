@@ -8,12 +8,6 @@
 // Float32 with AAC, and the correct array type must be set up. Additionally, a very large amount of attenuation is
 // required (by setting the gain value) for Int16.
 
-// interface IBufferLatencyControl {
-//   bufferTooLarge(bufferSize: number): boolean;
-//   getWorkingBufferSize(): number;
-//   set maxBufferSize(value: number);
-// }
-
 class MyUnderlyingSink implements UnderlyingSink {
   ac: AudioContext;
   emptyArrayMap!: Map<number, Int16Array<ArrayBuffer> | Float32Array<ArrayBuffer> | undefined>;

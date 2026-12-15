@@ -4,6 +4,8 @@ import {timer} from "rxjs";
 import {UniStreamWebTransportClient} from "./BinaryWebTransportClient";
 
 let videoFeeder!: VideoFeeder;
+let videoWriter!: WritableStreamDefaultWriter<VideoFrame>;
+
 addEventListener('message', ({data}) => {
   if (data.url) {
     let h264HardwareDecoding = "false";
@@ -26,6 +28,8 @@ addEventListener('message', ({data}) => {
     }
   } else if (data.close && videoFeeder) {
     videoFeeder.close()
+  } else {
+    videoWriter = data.getWriter();
   }
 });
 
@@ -46,7 +50,7 @@ export class VideoFeeder {
   hardwareAcceleration: HardwareAcceleration = "no-preference";
   private started = false;
   private codec = ""; // https://wiki.whatwg.org/wiki/Video_type_parameters
-  private certBase64: string;
+  private readonly certBase64: string;
 
   constructor(url: string, h264HardwareDecoding: string, certBase64: string) {
     this.certBase64 = certBase64;
@@ -58,9 +62,11 @@ export class VideoFeeder {
     this.firstKeyFrameReceived = false;
     this.decoder = new VideoDecoder({
       output: async (frame) => {
-        postMessage(frame, [frame]);
-        frame.close();
-      },
+        await videoWriter.write(frame);
+        await videoWriter.ready;
+            postMessage({heartbeat: true});
+            frame.close();
+       },
       error: (e) => {
         console.warn("Video decoder:" + e.message);
         this.setupDecoder();
@@ -138,14 +144,6 @@ export class VideoFeeder {
       this.decoder.close()
     if (this.ws)
       this.ws.close()
-  }
-
-  onClose(error?: any) {
-    console.log(error)
-  }
-
-  onDatagram(data: Uint8Array) {
-
   }
 
   onStreamMessage = (data: Uint8Array) => {

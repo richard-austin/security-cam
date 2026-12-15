@@ -103,15 +103,14 @@ class MediaFeeder {
       }
 
       const videoTrack = new MediaStreamTrackGenerator({kind: 'video'});
-      const videoWriter = videoTrack.writable.getWriter();
-
+      const videoWriteable: WritableStream = videoTrack.writable;
       let audio_sample_rate = parseInt(this.stream.audio_sample_rate);
       if (audio_sample_rate < 1000)
         audio_sample_rate *= 1000;
       this.audioStream = this.stream.audio ? new AudioStream(audio_sample_rate) : undefined;
 
       if (this.audioStream) {
-        // If selecting a cam immediately after another, keep the gian and muting status from beforer
+        // If selecting a cam immediately after another, keep the gain and muting status from before
         this.audioStream.setMuting(this.muted);
         this.audioStream.setGain(this.volume);
         this.audioStream.setAudioBufferMaxSize(this.audioBufferMaxSize);
@@ -141,13 +140,13 @@ class MediaFeeder {
       if (typeof Worker !== 'undefined') {
         // Create a new video feeder web worker
         this.videoWorker = new Worker(new URL('./video-feeder.worker', import.meta.url));
+        this.videoWorker.postMessage(videoWriteable, [videoWriteable]);
         this.videoWorker.onmessage = async ({data}) => {
-          if (!data.warningMessage && !data.closed) {
+          if (data.heartbeat) {
+            // Heartbeats indicate the data is still being written to the video track
             this.resetTimout();
-            await videoWriter.write(data);
-            await videoWriter.ready;
           } else if (data.closed) {
-            console.log("Websocket was closed, terminating the video worker");
+            console.log("Connection was closed, terminating the video worker");
             this.videoWorker.terminate();
           } else if (data.warningMessage) {
             this.reporting.warningMessage = data.warningMessage;
