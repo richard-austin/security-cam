@@ -168,8 +168,8 @@ export class AudioStream {
     this.writableStream = new WritableStream(this.underlyingSink = new MyUnderlyingSink(this.ac));
   }
 
-  getWriter(): WritableStreamDefaultWriter {
-    return this.writableStream.getWriter();
+  getWriteableStream(): WritableStream {
+    return this.writableStream;
   }
 
   setGain(gain: number) {

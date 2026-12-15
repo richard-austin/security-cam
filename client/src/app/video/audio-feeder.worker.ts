@@ -4,6 +4,8 @@ import {timer} from "rxjs";
 import {VideoFeeder} from "src/app/video/video-feeder";
 
 let audioFeeder: AudioWorker;
+let writer: WritableStreamDefaultWriter<AudioData>;
+
 addEventListener('message', ({data}) => {
   if (data.url) {
     // @ts-ignore
@@ -22,6 +24,9 @@ addEventListener('message', ({data}) => {
     }
   } else if (data.close && audioFeeder)
     audioFeeder.close();
+  else {
+    writer = data.getWriter();
+  }
 });
 
 class AudioWorker {
@@ -29,7 +34,8 @@ class AudioWorker {
   private audioDecoder = new AudioDecoder({
     // @ts-ignore
     output: async (frame: AudioData) => {
-      postMessage(frame, [frame]);
+      await writer.write(frame);
+      await writer.ready;
       frame.close();
     },
     error: (e: DOMException) => {

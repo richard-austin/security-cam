@@ -116,7 +116,7 @@ class MediaFeeder {
         this.audioStream.setAudioBufferMaxSize(this.audioBufferMaxSize);
       }
 
-      const audioWriter: WritableStreamDefaultWriter | undefined = this.audioStream?.getWriter();
+      const audioWriteableStream: WritableStream | undefined = this.audioStream?.getWriteableStream();
 
       this.video.srcObject = new MediaStream([videoTrack]);
       this.video.onloadedmetadata = () => {
@@ -162,15 +162,15 @@ class MediaFeeder {
         if (this.stream.audio) {
           // Create a new audio feeder web worker
           this.audioWorker = new Worker(new URL(/* webpackChunkName: "audio-feeder" */ './audio-feeder.worker', import.meta.url));
-          this.audioWorker.postMessage({url: url + 'a' + accessToken, certHashBase64: NavComponent.getCookie("certBase64")})
+          if (audioWriteableStream) {
+            this.audioWorker.postMessage(audioWriteableStream, [audioWriteableStream]);
+            this.audioWorker.postMessage({url: url + 'a' + accessToken, certHashBase64: NavComponent.getCookie("certBase64")
+            })
+          }
+
           this.video.onplaying = () => {
             this.audioWorker.onmessage = async ({data}) => {
-              if (!data.warningMessage && !data.closed) {
-                if (!this.video.paused && audioWriter) {
-                  await audioWriter.write(data);  // Write the decoded audio data to the audio worklet
-                  await audioWriter.ready;
-                }
-              } else if (data.closed) {
+              if (data.closed) {
                 console.log("Terminating the audio worker");
                 this.audioWorker.terminate();
               } else if (!data.warningMessage) {
