@@ -139,7 +139,7 @@ class MediaFeeder {
 
       if (typeof Worker !== 'undefined') {
         // Create a new video feeder web worker
-        this.videoWorker = new Worker(new URL(/* webpackChunkName: "video-feeder" */'./video-feeder.worker', import.meta.url));
+        this.videoWorker = new Worker(new URL('./video-feeder.worker', import.meta.url));
         this.videoWorker.postMessage(videoWriteable, [videoWriteable]);
         this.videoWorker.onmessage = async ({data}) => {
           if (data.heartbeat) {
@@ -161,7 +161,7 @@ class MediaFeeder {
         this.videoWorker.postMessage({url: url + accessToken, h264HardwareDecoding: h264HwDecode, certBase64: NavComponent.getCookie("certBase64")})
         if (this.stream.audio) {
           // Create a new audio feeder web worker
-          this.audioWorker = new Worker(new URL(/* webpackChunkName: "audio-feeder" */ './audio-feeder.worker', import.meta.url));
+          this.audioWorker = new Worker(new URL('./audio-feeder.worker', import.meta.url));
           if (audioWriteableStream) {
             this.audioWorker.postMessage(audioWriteableStream, [audioWriteableStream]);
             this.audioWorker.postMessage({url: url + 'a' + accessToken, certHashBase64: NavComponent.getCookie("certBase64")
