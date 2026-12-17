@@ -27,7 +27,7 @@ import {MatSelectChange} from '@angular/material/select';
 import {BehaviorSubject} from 'rxjs';
 import {HttpErrorResponse} from "@angular/common/http";
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
-import {KeyValue, KeyValuePipe} from '@angular/common';
+import {KeyValue} from '@angular/common';
 import {UtilsService} from '../shared/utils.service';
 import {OnvifCredentialsComponent} from "./camera-credentials/onvif-credentials.component";
 import {OnvifFailuresComponent} from "./onvif-failures/onvif-failures.component";
@@ -58,7 +58,6 @@ export function validateTrueOrFalse(fieldCondition: {}): ValidatorFn {
     OnvifCredentialsComponent,
     OnvifFailuresComponent,
     AddAsOnvifDeviceComponent,
-    KeyValuePipe,
     RecordingSetupComponent,
     RowDeleteConfirmComponent,
     ConfirmCanDeactivateComponent,
@@ -165,7 +164,12 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   getStreamControl(camIndex: number, streamIndex: number, fieldName: string): UntypedFormControl {
-    return this.streamControls[camIndex].at(streamIndex).get(fieldName) as UntypedFormControl;
+    let camera = this.camControls.at(camIndex);
+    let streams = camera.get('streams');
+    let streamFormGroup = streams?.get(streamIndex.toString());
+    let streamControl = streamFormGroup?.get(fieldName);
+
+    return streamControl as UntypedFormControl;
   }
 
   updateStream(camIndex: number, streamIndex: number, field: string, value: any) {
@@ -217,22 +221,23 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
 
   getStreamDeleteDisabledState(cam: { value: Camera; key: string; }, streamKey: string): boolean {
     const camera: Camera = cam.value;
-    if (camera !== undefined) {
-      const stream = camera.streams.get(streamKey);
-      let motionTriggeredRecording = false;
-
-      camera.streams.forEach((stream) => {
-        if (stream.motion.trigger_recording_on === streamKey)
-          motionTriggeredRecording = true;
-      })
-      const isInvolvedWithRecording = (camera.recordingStream === streamKey) ||
-        ((stream !== undefined) ? stream!.motion.enabled : false);
-      return (camera.streams.size <= 1) || this.confirmSave ||
-        this.confirmNew ||
-        isInvolvedWithRecording ||
-        motionTriggeredRecording ||
-        this.camForRecordingSetup === cam.key;
-    }
+    // if (camera !== undefined) {
+    //   // @ts-ignore
+    //   const stream = camera.streams[streamKey];
+    //   let motionTriggeredRecording = false;
+    //
+    //   camera.streams.forEach((stream) => {
+    //     if (stream.motion.trigger_recording_on === streamKey)
+    //       motionTriggeredRecording = true;
+    //   })
+    //   const isInvolvedWithRecording = (camera.recordingStream === streamKey) ||
+    //     ((stream !== undefined) ? stream!.motion.enabled : false);
+    //   return (camera.streams.size <= 1) || this.confirmSave ||
+    //     this.confirmNew ||
+    //     isInvolvedWithRecording ||
+    //     motionTriggeredRecording ||
+    //     this.camForRecordingSetup === cam.key;
+    // }
     return false;
   }
 
@@ -250,6 +255,14 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       }
     });
     return retVal;
+  }
+
+  camKey(index: number): string {
+    return 'camera' + (index + 1);
+  }
+
+  streamKey(index: number): string {
+    return 'stream' + (index + 1);
   }
 
   /**
@@ -284,6 +297,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       this.streamControls.push(new UntypedFormArray(toStreamGroups));
       const onvifHostRegex = /^((([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))($|:([0-9]{1,4}|6[0-5][0-5][0-3][0-5])$)/;
       return new UntypedFormGroup({
+        streams: new UntypedFormArray(toStreamGroups),
         name: new UntypedFormControl(camera.name, [Validators.required, Validators.maxLength(25)]),
         address: new UntypedFormControl({
           value: camera.address,
@@ -468,7 +482,6 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
 
     this.cameras = retVal;
     this.setUpTableFormControls();
-    //this.cd.detectChanges();  // Fixes bug where the doorbell would come up with the wrong stream selected for motion after onvif discovery
   }
 
   toggle(el: { key: string, value: Camera }) {
@@ -476,9 +489,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     this.showStreamDeleteConfirm = this.showCameraDeleteConfirm = this.camForRecordingSetup = '';
   }
 
-  lastElement(cam: KeyValue<string, Camera>) {
-    let key = Array.from(this.cameras.keys()).pop();
-    return cam.key == key;
+  lastElement(index: number) {
+    return this.camControls.length === index + 1;
   }
 
   moveUp(cam: KeyValue<string, Camera>) {

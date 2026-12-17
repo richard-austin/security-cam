@@ -63,22 +63,22 @@ can be found in the LICENSE file at http://angular.io/license -->
           [failures]="failed" [reporting]="reporting()">
         </app-onvif-failures>
       }
-      <table [dataSource]="cameras | keyvalue: cameraSvc.compareFn" class="mat-elevation-z8" mat-table
+      <table [dataSource]="camControls.controls" class="mat-elevation-z8" mat-table
         multiTemplateDataRows>
         <ng-container matColumnDef="sorting">
           <th *matHeaderCellDef mat-header-cell>Sorting</th>
-          <td *matCellDef="let cam" class="sort-buttons" mat-cell>
+          <td *matCellDef="let cam; let i = dataIndex" class="sort-buttons" mat-cell>
             <span>
               <button (click)="moveDown(cam)"
-                [disabled]="lastElement(cam) || anyInvalid() || confirmNew || confirmNewLookup || isGuest"
-                [matTooltip]="lastElement(cam) ? '' : 'Click to move '+cam.value.name+' down 1 step'"
+                [disabled]="lastElement(i) || anyInvalid() || confirmNew || confirmNewLookup || isGuest"
+                [matTooltip]="lastElement(i) ? '' : 'Click to move '+cam.value.name+' down 1 step'"
                 [matTooltipShowDelay]="UtilsService.toolTipDelay"
                 class="sort-button-icon" mat-icon-button matTooltipClass="tooltip">
                 <mat-icon class="sort-button-icon">arrow_downward</mat-icon>
               </button>
               <button (click)="moveUp(cam)"
-                [disabled]="cam.key=='camera1' || anyInvalid() || confirmNew || confirmNewLookup || isGuest"
-                [matTooltip]="cam.key=='camera1' ? '' : 'Click to move '+cam.value.name+' up 1 step'"
+                [disabled]="i=='0' || anyInvalid() || confirmNew || confirmNewLookup || isGuest"
+                [matTooltip]="i=='0' ? '' : 'Click to move '+cam.value.name+' up 1 step'"
                 [matTooltipShowDelay]="UtilsService.toolTipDelay"
                 class="sort-button-icon" mat-icon-button matTooltipClass="tooltip">
                 <mat-icon class="sort-button-icon">arrow_upward</mat-icon>
@@ -89,13 +89,13 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="camera_id">
           <th *matHeaderCellDef mat-header-cell>Camera ID</th>
-          <td (mousedown)="getSnapshot(cam)" *matCellDef="let cam"
+          <td (mousedown)="getSnapshot(cam)" *matCellDef="let cam; let i = dataIndex"
             [style]="cam.value.snapshotUri != '' ? '  cursor: pointer;' : ''" class="snapshot" mat-cell
             matTooltip="The logical id of the camera (sequential numbering).{{cam.value.snapshotUri != '' ? ' Click to show a snapshot from this camera.' : ''}}"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="tooltip">
-            {{ cam.key }}
-            @if (snapShotKey==cam.key && cam.value.snapshotUri !== '') {
+            {{ camKey(i) }}
+            @if (snapShotKey==camKey(i) && cam.value.snapshotUri !== '') {
               <div>
                 @if (snapshotLoading) {
                   <mat-spinner [diameter]="25"></mat-spinner>
@@ -103,7 +103,7 @@ can be found in the LICENSE file at http://angular.io/license -->
                 <div class="snapshot mat-elevation-z8">
                   @if (!snapshotLoading) {
                     <img #outputframeid [src]="this.snapshot"
-                      alt="Snapshot from {{cam.key}}">
+                      alt="Snapshot from {{camKey(i)}}">
                   }
                 </div>
               </div>
@@ -113,20 +113,20 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="creds">
           <th *matHeaderCellDef mat-header-cell>Cam. Credentials</th>
-          <td *matCellDef="let cam" [style]="cam.value.snapshotUri != '' ? '  cursor: pointer;' : ''"
+          <td *matCellDef="let cam; let i = dataIndex" [style]="cam.value.snapshotUri != '' ? '  cursor: pointer;' : ''"
             class="snapshot" mat-cell>
             <span [matTooltip]="cam.value.cred == '' ? 'Camera credentials are not set, please enter a username and password. If your cameras do not use authentication for web admin or snapshots, this will not be required' : isGuest ? 'Disabled for guest' : 'Set or change the user name and password used to access the cameras. All cameras should have the same user name and password.'"
                   [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
-              <button (click)="togglePasswordDialogue(cam.key)" [disabled]="isGuest"
+              <button (click)="togglePasswordDialogue(i+1)" [disabled]="isGuest"
                 class="change-password-button2" mat-icon-button>
                 <mat-icon [ngClass]="{'no-credentials': cam.value.cred == ''}">security</mat-icon>
               </button>
               <div class="popup-dialogue">
-                @if (camForCredentialsEntry === cam.key) {
+                @if (camForCredentialsEntry === camKey(i)) {
                   <div [animate.enter]="animationEnter()"
                        [animate.leave]="animationLeave()"
-                  [ngClass]="{'mat-elevation-z15': camForCredentialsEntry==cam.key}">
+                  [ngClass]="{'mat-elevation-z15': camForCredentialsEntry==camKey(i)}">
                   <div>
                   </div>
                   <app-camera-credentials (hideDialogue)="togglePasswordDialogue('')" [camera]="cam.value"
@@ -141,23 +141,23 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="delete">
           <th *matHeaderCellDef mat-header-cell>Delete</th>
-          <td *matCellDef="let cam" mat-cell>
-            <button (click)="toggleCameraDeleteConfirm(cam.key)"
+          <td *matCellDef="let cam; let i = dataIndex" mat-cell>
+            <button (click)="toggleCameraDeleteConfirm(camKey(i))"
               [disabled]="getCameraDeleteDisabledState(cam)"
-              mat-icon-button matTooltip="Delete {{cam.key}}" [matTooltipShowDelay]="UtilsService.toolTipDelay" matTooltipClass="tooltip">
+              mat-icon-button matTooltip="Delete {{camKey(i)}}" [matTooltipShowDelay]="UtilsService.toolTipDelay" matTooltipClass="tooltip">
               <mat-icon class="trash-can">delete</mat-icon>
             </button>
             <div class="popup-dialogue">
-              @if (showCameraDeleteConfirm === cam.key) {
+              @if (showCameraDeleteConfirm === camKey(i)) {
                 <div [animate.enter]="animationEnter()"
                      [animate.leave]="animationLeave()"
-                [ngClass]="{'mat-elevation-z15': showCameraDeleteConfirm===cam.key}">
+                [ngClass]="{'mat-elevation-z15': showCameraDeleteConfirm===camKey(i)}">
                 <div>
                 </div>
-                <app-row-delete-confirm [camKey]="cam.key"
+                <app-row-delete-confirm [camKey]="camKey(i)"
                   [streamKey]="''"
-                  (delete)="deleteCamera(cam.key);toggleCameraDeleteConfirm(cam.key)"
-                  (hideDialogue)="toggleCameraDeleteConfirm(cam.key)">
+                  (delete)="deleteCamera(camKey(i));toggleCameraDeleteConfirm(camKey(i))"
+                  (hideDialogue)="toggleCameraDeleteConfirm(camKey(i))">
                 </app-row-delete-confirm>
               </div>
               }
@@ -167,9 +167,9 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="expand">
           <th *matHeaderCellDef mat-header-cell>Expand</th>
-          <td (click)="toggle(cam)" *matCellDef="let cam" mat-cell>
+          <td (click)="toggle(cam)" *matCellDef="let cam; let i = dataIndex" mat-cell>
             <button mat-icon-button
-              matTooltip="{{expandedElement == cam.value ? 'Hide' : 'Show'}} the streams for {{cam.key}}"
+              matTooltip="{{expandedElement == cam.value ? 'Hide' : 'Show'}} the streams for {{camKey(i)}}"
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
               <mat-icon class="expand"
@@ -187,7 +187,7 @@ can be found in the LICENSE file at http://angular.io/license -->
               <mat-label>Camera name</mat-label>
               <input (change)="updateCamField(i, 'name')" [formControl]="getCamControl(i, 'name')"
                 autocomplete="off" matInput
-                matTooltip="Enter the name to identify {{cam.key}} in the menus"
+                matTooltip="Enter the name to identify {{camKey(i)}} in the menus"
                 [matTooltipShowDelay]="UtilsService.toolTipDelay"
                 matTooltipClass="tooltip" maxlength="25" placeholder="Camera Name" type="text">
               @if (getCamControl(i, 'name').invalid) {
@@ -223,23 +223,23 @@ can be found in the LICENSE file at http://angular.io/license -->
           <th *matHeaderCellDef mat-header-cell>Set Up Recording</th>
           <td *matCellDef="let cam; let i = dataIndex" mat-cell>
             <button mat-icon-button color="red"
-              (click)="toggleRecordingSetupDialogue(cam.key)"
-              matTooltip="Set up recording trigger for {{cam.key}}"
+              (click)="toggleRecordingSetupDialogue(camKey(i))"
+              matTooltip="Set up recording trigger for {{camKey(i)}}"
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
               <mat-icon class="voicemail">voicemail</mat-icon>
             </button>
             <div class="popup-recording-type-dialogue ">
-              @if (camForRecordingSetup === cam.key) {
+              @if (camForRecordingSetup === camKey(i)) {
                 <div [animate.enter]="animationEnter()"
                      [animate.leave]="animationLeave()"
-                [ngClass]="{ 'mat-elevation-z15': camForRecordingSetup==cam.key}">
+                [ngClass]="{ 'mat-elevation-z15': camForRecordingSetup==camKey(i)}">
                 <div>
                 </div>
                 @defer {
-                <app-recording-setup (hideDialogue)="toggleRecordingSetupDialogue(cam.key)"
+                <app-recording-setup (hideDialogue)="toggleRecordingSetupDialogue(camKey(i))"
                   [camera]="cam.value"
-                  [cameras]="cameras" [camKey]="cam.key"
+                  [cameras]="cameras" [camKey]="camKey(i)"
                   [reporting]="reporting()">
                 </app-recording-setup>
               }
@@ -252,10 +252,10 @@ can be found in the LICENSE file at http://angular.io/license -->
         <th *matHeaderCellDef mat-header-cell>Address.</th>
         <td *matCellDef="let cam; let i = dataIndex" mat-cell>
           <mat-form-field [style.width.px]="180" appearance="outline">
-            <mat-label>{{ cam.key }} IP address</mat-label>
+            <mat-label>{{ camKey(i) }} IP address</mat-label>
             <input (change)="updateCamField(i, 'address')" [formControl]="getCamControl(i, 'address')"
               autocomplete="off" matInput
-              matTooltip="The IP address of {{cam.key}}. This is required if the ControlURI is set to anything other than 'None'."
+              matTooltip="The IP address of {{camKey(i)}}. This is required if the ControlURI is set to anything other than 'None'."
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip" maxlength="15" placeholder="Camera IP Address" type="text">
             @if (getCamControl(i, 'address').invalid) {
@@ -269,10 +269,10 @@ can be found in the LICENSE file at http://angular.io/license -->
         <th *matHeaderCellDef mat-header-cell>Snapshot URL.</th>
         <td *matCellDef="let cam; let i = dataIndex" mat-cell>
           <mat-form-field [style.width.px]="300" appearance="outline">
-            <mat-label>URL for snapshot from {{ cam.key }}</mat-label>
+            <mat-label>URL for snapshot from {{ camKey(i) }}</mat-label>
             <input (change)="updateCamField(i, 'snapshotUri')"
               [formControl]="getCamControl(i, 'snapshotUri')" autocomplete="off" matInput
-              matTooltip="The URI for snapshots for {{cam.key}}. This is used to view the image from the camera by clicking on the camera ID in the Configuration editor."
+              matTooltip="The URI for snapshots for {{camKey(i)}}. This is used to view the image from the camera by clicking on the camera ID in the Configuration editor."
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip" maxlength="150" placeholder="Snapshot URL" type="text">
             @if (getCamControl(i, 'snapshotUri').invalid) {
@@ -287,7 +287,7 @@ can be found in the LICENSE file at http://angular.io/license -->
         <td *matCellDef="let cam; let i = dataIndex" mat-cell>
           <mat-checkbox (change)="updateCamField(i, 'useRtspAuth')"
             [formControl]="getCamControl(i, 'useRtspAuth')"
-            matTooltip="{{'Use authentication on the RTSP streams on '+ cam.key + ' If checked. The username and password for all cameras are entered on the NVR configuration page by clicking the button to the right of the page title.'}}"
+            matTooltip="{{'Use authentication on the RTSP streams on '+ camKey(i) + ' If checked. The username and password for all cameras are entered on the NVR configuration page by clicking the button to the right of the page title.'}}"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="tooltip">
           </mat-checkbox>
@@ -301,7 +301,7 @@ can be found in the LICENSE file at http://angular.io/license -->
         <th *matHeaderCellDef mat-header-cell>RTSP Transport.</th>
         <td *matCellDef="let cam; let i = dataIndex" mat-cell>
           <mat-form-field [style.width.px]="75" appearance="outline"
-            matTooltip="Select the transport protocol to be used between {{cam.key}} and the NVR"
+            matTooltip="Select the transport protocol to be used between {{camKey(i)}} and the NVR"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="tooltip">
             <!--Call setUpTableFormControls after  updateCamField on changed selection to ensure the address field
@@ -338,7 +338,7 @@ can be found in the LICENSE file at http://angular.io/license -->
           <mat-checkbox (change)="updateCamField(i, 'ptzControls')"
             [disableControl]="setPTZControlsCheckboxDisabledState(i)"
             [formControl]="getCamControl(i, 'ptzControls')"
-            matTooltip="The Pan Tilt and Zoom controls for {{cam.key}} will be present on the live stream view if checked."
+            matTooltip="The Pan Tilt and Zoom controls for {{camKey(i)}} will be present on the live stream view if checked."
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="tooltip">
           </mat-checkbox>
@@ -353,7 +353,7 @@ can be found in the LICENSE file at http://angular.io/license -->
             <input (change)="updateCamField(i, 'onvifHost')"
               [formControl]="getCamControl(i, 'onvifHost')"
               autocomplete="off" matInput
-              matTooltip="The IP address and port (if not 80) for {{cam.key}} ONVIF operations. This is required if PTZ control is enabled for {{cam.key}}."
+              matTooltip="The IP address and port (if not 80) for {{camKey(i)}} ONVIF operations. This is required if PTZ control is enabled for {{camKey(i)}}."
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip" maxlength="22" placeholder="ONVIF Host" type="text">
             @if (getCamControl(i, 'onvifHost').invalid) {
@@ -369,37 +369,37 @@ can be found in the LICENSE file at http://angular.io/license -->
         <td *matCellDef="let cam; let camIndex=dataIndex" [attr.colspan]="cameraColumns.length" mat-cell>
             <div #streams [style]="UtilsService.expandableStreamStyle(cam.value === expandedElement, streams)"
             class="element-detail mat-elevation-z10">
-            <table [dataSource]="cam.value.streams | keyvalue: cameraSvc.compareFn"
+            <table [dataSource]="cam.get('streams').controls"
               class="streams-info mat-elevation-z10" mat-table>
               <ng-container matColumnDef="stream_id">
                 <th *matHeaderCellDef mat-header-cell>Stream ID</th>
-                <td *matCellDef="let stream" [width]="60" class="stream-key" mat-cell
+                <td *matCellDef="let stream; let i = index" [width]="60" class="stream-key" mat-cell
                   matTooltip="The logical id of the stream (sequential numbering)"
                   [matTooltipShowDelay]="UtilsService.toolTipDelay"
                   matTooltipClass="tooltip">
-                  {{ stream.key }}
+                  {{ streamKey(i) }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="delete">
                 <th *matHeaderCellDef mat-header-cell>Delete</th>
-                <td *matCellDef="let stream" [width]="50" mat-cell>
-                  <span [matTooltip]="streamDeleteButtonToolTip(cam, stream.key)"
+                <td *matCellDef="let stream; let i = index" [width]="50" mat-cell>
+                  <span [matTooltip]="streamDeleteButtonToolTip(cam, i+1)"
                     [matTooltipShowDelay]="UtilsService.toolTipDelay"
                     matTooltipClass="tooltip">
-                    <button (click)="toggleStreamDeleteConfirm({cam: cam.key, stream:stream.key})"
-                      [disabled]="getStreamDeleteDisabledState(cam, stream.key)"
+                    <button (click)="toggleStreamDeleteConfirm({cam: camKey(camIndex), stream: streamKey(i)})"
+                      [disabled]="getStreamDeleteDisabledState(cam, streamKey(i))"
                       mat-icon-button>
                       <mat-icon class="trash-can">delete</mat-icon>
                     </button>
                   </span>
                   <div class="popup-stream-delete-confirm-dialogue">
-                      @if (showStreamDeleteConfirm === cam.key + stream.key) {
+                      @if (showStreamDeleteConfirm === camKey(camIndex) +streamKey(i)) {
                         <div [animate.enter]="animationEnter()"
                              [animate.leave]="animationLeave()"
-                      [ngClass]="{'mat-elevation-z15': showStreamDeleteConfirm===cam.key+stream.key}">
+                      [ngClass]="{'mat-elevation-z15': showStreamDeleteConfirm===camKey(camIndex)+streamKey(i)}">
                       <div>
                       </div>
-                      <app-row-delete-confirm [camKey]="cam.key" [streamKey]="stream.key"
+                      <app-row-delete-confirm [camKey]="camKey(camIndex)" [streamKey]="streamKey(i)"
                         (delete)="deleteStream($event);toggleStreamDeleteConfirm($event)"
                         (hideDialogue)="toggleStreamDeleteConfirm($event)">
                       </app-row-delete-confirm>
@@ -443,7 +443,7 @@ can be found in the LICENSE file at http://angular.io/license -->
                 <td *matCellDef="let stream; let streamIndex = index" mat-cell [width]="50">
                   <mat-checkbox (change)="setAudioInEnabledStatus($event, stream.value)"
                     [checked]="stream.value.audio" [color]="'primary'"
-                    matTooltip="If checked, audio will be enabled on {{stream.key}} for {{cam.key}}."
+                    matTooltip="If checked, audio will be enabled on {{streamKey(streamIndex)}} for {{camKey(camIndex)}}."
                     [matTooltipShowDelay]="UtilsService.toolTipDelay"
                     matTooltipClass="tooltip">
                   </mat-checkbox>
@@ -458,7 +458,7 @@ can be found in the LICENSE file at http://angular.io/license -->
                 <th *matHeaderCellDef mat-header-cell>Audio Encoding</th>
                 <td *matCellDef="let stream; let streamIndex = index" mat-cell [width]="125">
                   <mat-form-field [style.width.px]="120" appearance="outline"
-                    matTooltip="Set the audio encoding (G711 or AAC) delivered from the camera for {{stream.key}}.'"
+                    matTooltip="Set the audio encoding (G711 or AAC) delivered from the camera for {{streamKey(streamIndex)}}.'"
                     [matTooltipShowDelay]="UtilsService.toolTipDelay"
                     matTooltipClass="tooltip">
                     <mat-label>Audio enc.</mat-label>
@@ -534,7 +534,7 @@ can be found in the LICENSE file at http://angular.io/license -->
                   <mat-checkbox
                     (change)="setDefaultOnMultiDisplayStatus($event, stream.value,  cam.value)"
                     [checked]="stream.value.defaultOnMultiDisplay" [color]="'primary'"
-                    matTooltip="If checked, {{stream.key}} will be the default stream for {{cam.key}} on the multi camera display."
+                    matTooltip="If checked, {{stream.key}} will be the default stream for {{camKey(camIndex)}} on the multi camera display."
                     [matTooltipShowDelay]="UtilsService.toolTipDelay"
                     matTooltipClass="tooltip">
                     {{ 'Default On Multi Display' }}
@@ -547,7 +547,7 @@ can be found in the LICENSE file at http://angular.io/license -->
                 <td *matFooterCellDef mat-footer-cell>
                   <button (click)="addStream(cam.value)"
                     [disabled]="anyInvalid() || confirmSave || confirmNew || totalNumberOfStreams() >= 50"
-                    mat-icon-button matTooltip="Add another stream for {{cam.key}}."
+                    mat-icon-button matTooltip="Add another stream for {{camKey(camIndex)}}."
                     [matTooltipShowDelay]="UtilsService.toolTipDelay"
                     matTooltipClass="tooltip" style>
                     <mat-icon>add</mat-icon>
