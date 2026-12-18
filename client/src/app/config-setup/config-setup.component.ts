@@ -62,7 +62,7 @@ export function validateTrueOrFalse(fieldCondition: {}): ValidatorFn {
     RowDeleteConfirmComponent,
     ConfirmCanDeactivateComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   schemas: [],
 })
 export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
@@ -77,9 +77,9 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   beforeunload($event: any) {
   }
 
-  downloading: boolean = true;
-  updating: boolean = false;
-  discovering: boolean = false;
+  downloading = signal(true);
+  updating = signal(false);
+  discovering = signal(false);
   cameras: Map<string, Camera> = new Map<string, Camera>();
   cameraColumns = ['sorting', 'camera_id', 'creds', 'delete', 'expand', 'name', 'cameraParamSpecs', 'recording', 'address', 'snapshotUri', 'useRtspAuth', 'rtspTransport', 'backchannelAudioSupported', 'ptzControls', 'onvifHost'];
   cameraFooterColumns = ['buttons'];
@@ -327,7 +327,11 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         rtspTransport: new UntypedFormControl({
           value: camera.rtspTransport,
           disabled: false,
-        }, [Validators.required, Validators.pattern(/^(udp|tcp)$/)])
+        }, [Validators.required, Validators.pattern(/^(udp|tcp)$/)]),
+        audioBackChannel: new UntypedFormControl({
+          value: camera.backchannelAudioSupported,
+          disabled: false,
+        }, [Validators.required]),
       }, {updateOn: "change"});
     });
     this.camControls = new UntypedFormArray(toCameraGroups);
@@ -349,11 +353,12 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    * deleteCamera: Delete a camera from the cameras map
    * @param key
    */
-  deleteCamera(key: string): boolean {
-    let retVal: boolean = Array.from(this.cameras.keys()).find(k => k === key) !== undefined;
-    this.cameras.delete(key);
-    this.FixUpCameraData();
-    return retVal;
+  deleteCamera(key: number): boolean {
+  //  let retVal: boolean = Array.from(this.cameras.keys()).find(k => k === key) !== undefined;
+    this.camControls.removeAt(key);
+    // this.cameras.delete(key);
+    // this.FixUpCameraData();
+    return true;
   }
 
   /**
@@ -390,6 +395,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    *                   from the map. Also number the live streams and recording uri's logically
    */
   FixUpCameraData(): void {
+    return;
     let camNum: number = 1;
     let streamNum: number = 1;  // Stream number on camera
     let retVal: Map<string, Camera> = new Map<string, Camera>();
@@ -591,7 +597,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   commitConfig() {
-    this.updating = true;
+    this.updating.set(true);
     this.reporting().dismiss();
     this.FixUpCameraData();
     let cams: Map<string, Camera> = new Map(this.cameras);
@@ -619,14 +625,14 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     this.cameraSvc.updateCameras(JSON.stringify(jsonObj)).subscribe({
       complete: () => {
         this.reporting().successMessage = "Update Cameras Successful!";
-        this.updating = false;
+        this.updating.set(false);
         // Update the saved data hash
         this.savedDataHash = objectHash(this.cameras);
         this.cd.detectChanges();
       },
       error: reason => {
         this.reporting().errorMessage = reason
-        this.updating = false;
+        this.updating.set(false);
       }
     });
   }
@@ -644,13 +650,13 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   startOnvifSearch() {
-    this.discovering = true;
+    this.discovering.set(true);
     this.failed = new Map<string, string>();
     this.reporting().dismiss();
     this.cameraSvc.discover().subscribe({
       next: (result: { cams: Map<string, Camera>, failed: Map<string, string> }) => {
         this.cameras = result.cams;
-        this.discovering = false;
+        this.discovering.set(false);
         this.FixUpCameraData();
         this.failed = result.failed;
         if (this.cameras.size == 0)
@@ -658,7 +664,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       },
       error: reason => {
         this.reporting().errorMessage = reason;
-        this.discovering = false;
+        this.discovering.set(false);
       }
     });
   }
@@ -801,17 +807,6 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     });
   }
 
-  /**
-   * toggleBackChannelAudio: Called when the back channel audio icon (camera row) is clicked on.
-   *                         There is no validation as to whether 2 way audio is supported on the device.
-   *                         Onvif device discovery sets this to the correct state initially, this gives a means
-   *                         of overriding that result if required.
-   * @param cam
-   */
-  toggleBackChannelAudio(cam: Camera) {
-    cam.backchannelAudioSupported = !cam.backchannelAudioSupported;
-  }
-
   deactivateConfirmed = false;
   newUri: string = '';
 
@@ -840,15 +835,15 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     this.cameraSvc.loadCameras().subscribe({
       next: cameras => {
         this.cameras = cameras;
-        this.downloading = false;
-        this.FixUpCameraData()
+        this.downloading.set(false);
+        this.setUpTableFormControls();
         this.savedDataHash = objectHash(this.cameras);
       },
       error:
         () => {
           this.createNew();
           this.reporting().errorMessage = new HttpErrorResponse({error: 'The configuration file is absent, empty or corrupt. Please set up the configuration for your cameras and save it.'});
-          this.downloading = false;
+          this.downloading.set(false);
         }
     });
     this.checkIfOnvifCredentialsPresent();

@@ -30,7 +30,7 @@ can be found in the LICENSE file at http://angular.io/license -->
     </span>
   </mat-card-title>
   <app-reporting #errorReporting></app-reporting>
-  @if (downloading) {
+  @if (downloading()) {
     <mat-card-content class="wait-box">
       <span>
         <mat-spinner [diameter]="25"></mat-spinner>
@@ -38,7 +38,7 @@ can be found in the LICENSE file at http://angular.io/license -->
       </span>
     </mat-card-content>
   }
-  @if (updating) {
+  @if (updating()) {
     <mat-card-content class="wait-box">
       <span>
         <mat-spinner [diameter]="25" color="accent" mode="indeterminate"></mat-spinner>
@@ -46,7 +46,7 @@ can be found in the LICENSE file at http://angular.io/license -->
       </span>
     </mat-card-content>
   }
-  @if (discovering) {
+  @if (discovering()) {
     <mat-card-content class="wait-box">
       <span>
         <mat-spinner [diameter]="25"></mat-spinner>
@@ -55,7 +55,7 @@ can be found in the LICENSE file at http://angular.io/license -->
     </mat-card-content>
   }
 
-  @if (!downloading && !updating && !discovering) {
+  @if (!downloading() && !updating() && !discovering()) {
     <mat-card-content #scrollable_content
       class="scrollable-content">
       @if (failed.size > 0) {
@@ -156,7 +156,7 @@ can be found in the LICENSE file at http://angular.io/license -->
                 </div>
                 <app-row-delete-confirm [camKey]="camKey(i)"
                   [streamKey]="''"
-                  (delete)="deleteCamera(camKey(i));toggleCameraDeleteConfirm(camKey(i))"
+                  (delete)="deleteCamera(i);toggleCameraDeleteConfirm(camKey(i))"
                   (hideDialogue)="toggleCameraDeleteConfirm(camKey(i))">
                 </app-row-delete-confirm>
               </div>
@@ -321,14 +321,17 @@ can be found in the LICENSE file at http://angular.io/license -->
 
       <ng-container matColumnDef="backchannelAudioSupported">
         <th *matHeaderCellDef mat-header-cell>Audio Backchannel.</th>
-        <td *matCellDef="let cam; let i = dataIndex" mat-cell>
-          <mat-icon (click)="toggleBackChannelAudio(cam.value)"
-            [matTooltip]="cam.value.backchannelAudioSupported ? 'Two way audio enabled for this device (please ensure the device supports 2 way audio)' : 'Two way audio is not enabled for this device'"
-            [matTooltipShowDelay]="UtilsService.toolTipDelay"
-            [ngClass]="{'backchannel': cam.value.backchannelAudioSupported, 'no-backchannel': !cam.value.backchannelAudioSupported}"
-            matTooltipClass="tooltip">
-            {{ cam.value.backchannelAudioSupported ? "check_circle" : "cancel" }}
-          </mat-icon>
+        <td *matCellDef="let i = dataIndex" mat-cell>
+          <mat-checkbox (change)="updateCamField(i, 'audioBackChannel')"
+                        [formControl]="getCamControl(i, 'audioBackChannel')"
+                        class="icon-checkbox"
+                        [matTooltip]="getCamControl(i, 'audioBackChannel').value ? 'Two way audio enabled for this device (please ensure the device supports 2 way audio)' : 'Two way audio is not enabled for this device'"
+                        [matTooltipShowDelay]="UtilsService.toolTipDelay">
+            <mat-icon
+              [class]="getCamControl(i, 'audioBackChannel').value ? 'backchannel': 'no-backchannel'">
+              {{ getCamControl(i, 'audioBackChannel').value ? "check_circle" : "cancel" }}
+            </mat-icon>
+          </mat-checkbox>
         </td>
       </ng-container>
 

@@ -307,3 +307,62 @@ mat-error {
   transform: rotate(90deg);
   transition: transform 0.225s;
 }
+
+//.icon-checkbox {
+//  visibility: hidden;
+//    > mat-icon {
+//      visibility: visible;
+//    }
+//}
+
+:host ::ng-deep .icon-checkbox {
+  /* Keep the native input accessible for keyboard tabbing, but hide the square UI */
+  .mdc-checkbox {
+    width: 0;
+    height: 0;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  /* Style the label container to match a standard 40px mat-icon-button */
+  .mdc-form-field > label {
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--mat-sys-on-surface-variant);
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+    }
+  }
+
+  /* Active / checked state color */
+  &.mat-mdc-checkbox-checked .mdc-form-field > label {
+    color: var(--mat-sys-primary);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+    }
+  }
+
+  /* Keyboard focus ring when tabbing into the hidden checkbox input */
+  &:has(input:focus-visible) .mdc-form-field > label {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  /* Disabled state */
+  &.mat-mdc-checkbox-disabled .mdc-form-field > label {
+    cursor: default;
+    pointer-events: none;
+    color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+  }
+}
