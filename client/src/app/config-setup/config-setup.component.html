@@ -2,10 +2,10 @@
 Use of this source code is governed by an MIT-style license that
 can be found in the LICENSE file at http://angular.io/license -->
 
-@if (checkDeactivate) {
+@if (checkDeactivate()) {
   <app-confirm-can-deactivate (signalConfirmExit)="confirmDeactivate($event)"></app-confirm-can-deactivate>
 }
-<mat-card [ngClass]="{'grey-out': checkDeactivate}">
+<mat-card [ngClass]="{'grey-out': checkDeactivate()}">
   <mat-card-title>Configuration
     <span [matTooltip]="!haveOnvifCredentials ? 'Onvif credentials are not set, please enter a username and password. If your cameras do not use authentication for web admin or snapshots, this will not be required' : isGuest ? 'Disabled for guest' : 'Set or change the user name and password used For Onvif authentication. This is used for overall Onvif discovery.'"
       matTooltipClass="tooltip"
@@ -30,7 +30,7 @@ can be found in the LICENSE file at http://angular.io/license -->
     </span>
   </mat-card-title>
   <app-reporting #errorReporting></app-reporting>
-  @if (downloading) {
+  @if (downloading()) {
     <mat-card-content class="wait-box">
       <span>
         <mat-spinner [diameter]="25"></mat-spinner>
@@ -38,7 +38,7 @@ can be found in the LICENSE file at http://angular.io/license -->
       </span>
     </mat-card-content>
   }
-  @if (updating) {
+  @if (updating()) {
     <mat-card-content class="wait-box">
       <span>
         <mat-spinner [diameter]="25" color="accent" mode="indeterminate"></mat-spinner>
@@ -46,7 +46,7 @@ can be found in the LICENSE file at http://angular.io/license -->
       </span>
     </mat-card-content>
   }
-  @if (discovering) {
+  @if (discovering()) {
     <mat-card-content class="wait-box">
       <span>
         <mat-spinner [diameter]="25"></mat-spinner>
@@ -55,7 +55,7 @@ can be found in the LICENSE file at http://angular.io/license -->
     </mat-card-content>
   }
 
-  @if (!downloading && !updating && !discovering) {
+  @if (!downloading() && !updating() && !discovering()) {
     <mat-card-content #scrollable_content
       class="scrollable-content">
       @if (failed.size > 0) {
@@ -199,7 +199,7 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="cameraParamSpecs">
           <th *matHeaderCellDef mat-header-cell>Camera Type.</th>
-          <td *matCellDef="let cam; let i = dataIndex" mat-cell>
+          <td *matCellDef="let i = dataIndex" mat-cell>
             <mat-form-field [style.width.px]="185" appearance="outline"
               matTooltip="Select the camera type to enable control of image text and infra red status from the web application. Set to 'Not Listed' to disable this feature, or if the camera type is not listed."
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
@@ -221,7 +221,7 @@ can be found in the LICENSE file at http://angular.io/license -->
         </ng-container>
         <ng-container matColumnDef="recording">
           <th *matHeaderCellDef mat-header-cell>Set Up Recording</th>
-          <td *matCellDef="let cam; let i = dataIndex" mat-cell>
+          <td *matCellDef="let cam" mat-cell>
             <button mat-icon-button color="red"
               (click)="toggleRecordingSetupDialogue(cam.key)"
               matTooltip="Set up recording trigger for {{cam.key}}"
@@ -321,7 +321,7 @@ can be found in the LICENSE file at http://angular.io/license -->
 
       <ng-container matColumnDef="backchannelAudioSupported">
         <th *matHeaderCellDef mat-header-cell>Audio Backchannel.</th>
-        <td *matCellDef="let cam; let i = dataIndex" mat-cell>
+        <td *matCellDef="let cam" mat-cell>
           <mat-icon (click)="toggleBackChannelAudio(cam.value)"
             [matTooltip]="cam.value.backchannelAudioSupported ? 'Two way audio enabled for this device (please ensure the device supports 2 way audio)' : 'Two way audio is not enabled for this device'"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"

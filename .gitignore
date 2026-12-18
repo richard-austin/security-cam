@@ -8,3 +8,4 @@
 /xtrn-scripts-and-config/set-up-certs-on-production/application.properties
 /xtrn-scripts-and-config/set-up-certs-on-production/configureCertsAfterInstall.sh
 /xtrn-scripts-and-config/set-up-certs-on-production/nginx.conf
+/server/src/main/groovy/com/securitycam/services/MEDIA-SERVER.md

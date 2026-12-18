@@ -36,7 +36,7 @@ class Stream {
 
     void removeClient(WebSocketSession session) {
         IClientStream stream = clients.get(session)
-        stream.close()
+        try {stream.close()}finally{}
         clients.remove(session)
     }
 

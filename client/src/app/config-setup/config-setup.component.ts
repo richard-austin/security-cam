@@ -1,14 +1,12 @@
 import {
   AfterViewChecked,
   AfterViewInit,
-  ChangeDetectorRef,
   Component,
   ElementRef, HostListener, inject,
   isDevMode,
   OnDestroy,
   OnInit, Signal, signal, viewChild,
   viewChildren,
-  ChangeDetectionStrategy
 } from '@angular/core';
 import {CameraService} from '../cameras/camera.service';
 import {Camera, CameraParamSpec, Stream} from "../cameras/Camera";
@@ -63,7 +61,6 @@ export function validateTrueOrFalse(fieldCondition: {}): ValidatorFn {
     RowDeleteConfirmComponent,
     ConfirmCanDeactivateComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [],
 })
 export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
@@ -78,9 +75,10 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   beforeunload($event: any) {
   }
 
-  downloading: boolean = true;
-  updating: boolean = false;
-  discovering: boolean = false;
+  downloading = signal<boolean>(true);
+  updating = signal<boolean>(false);
+  discovering = signal<boolean>(false);
+
   cameras: Map<string, Camera> = new Map<string, Camera>();
   cameraColumns = ['sorting', 'camera_id', 'creds', 'delete', 'expand', 'name', 'cameraParamSpecs', 'recording', 'address', 'snapshotUri', 'useRtspAuth', 'rtspTransport', 'backchannelAudioSupported', 'ptzControls', 'onvifHost'];
   cameraFooterColumns = ['buttons'];
@@ -108,7 +106,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   showOnvifCredentialsForm: boolean = false;
 
   failed: Map<string, string> = new Map<string, string>();
-  checkDeactivate: boolean = false;
+  checkDeactivate = signal<boolean>(false);
   showCameraDeleteConfirm: string = '';
   showStreamDeleteConfirm: string = '';
 
@@ -122,7 +120,6 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   protected cameraSvc: CameraService = inject(CameraService);
   private utils: UtilsService = inject(UtilsService);
   private sanitizer: DomSanitizer = inject(DomSanitizer);
-  private cd: ChangeDetectorRef = inject(ChangeDetectorRef);
 
   constructor() {
   }
@@ -203,14 +200,6 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       return this.cameraSvc.cameraParamSpecs.find((spec) => camera.cameraParamSpecs.camType === spec.camType) as CameraParamSpec;
   }
 
-  getCameraAddressDisabledState(camera: Camera): boolean {
-    return false; // Never disabled now
-    // if (camera?.cameraParamSpecs?.camType === undefined)
-    //   return true;
-    // else
-    //   return camera.cameraParamSpecs.camType !== cameraType.sv3c && camera.cameraParamSpecs.camType !== cameraType.zxtechMCW5B10X;
-  }
-
   getCameraDeleteDisabledState(cam: { key: string, value: Camera }): boolean {
     return this.cameras.size <= 1 || this.confirmSave || this.confirmNew || this.camForRecordingSetup === cam.key;
   }
@@ -277,7 +266,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
             value: stream.audio_sample_rate,
             disabled: !stream.audio || stream.audio_encoding === 'None'
           }, [this.validateSampleRate()]),
-          netcam_uri: new UntypedFormControl(stream.netcam_uri, [Validators.required, Validators.pattern(/\b((rtsp):\/\/[-\w]+(\.\w[-\w]*)+|(?:[a-z0-9](?:[-a-z0-9]*[a-z0-9])?\.)+(?: com\b|edu\b|biz\b|gov\b|in(?:t|fo)\b|mil\b|net\b|org\b|[a-z][a-z]\b))(\\:\d+)?(\/[^.!,?;"'<>()\[\]{}\s\x7F-\xFF]*(?:[.!,?]+[^.!,?;"'<>()\[\]{}\s\x7F-\xFF]+)*)?/)]),
+          netcam_uri: new UntypedFormControl(stream.netcam_uri, [Validators.required, Validators.pattern(/\b((rtsp)|(rtmp):\/\/[-\w]+(\.\w[-\w]*)+|(?:[a-z0-9](?:[-a-z0-9]*[a-z0-9])?\.)+(?: com\b|edu\b|biz\b|gov\b|in(?:t|fo)\b|mil\b|net\b|org\b|[a-z][a-z]\b))(\\:\d+)?(\/[^.!,?;"'<>()\[\]{}\s\x7F-\xFF]*(?:[.!,?]+[^.!,?;"'<>()\[\]{}\s\x7F-\xFF]+)*)?/)]),
         }, {updateOn: "change"});
       });
 
@@ -287,7 +276,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         name: new UntypedFormControl(camera.name, [Validators.required, Validators.maxLength(25)]),
         address: new UntypedFormControl({
           value: camera.address,
-          disabled: this.getCameraAddressDisabledState(camera)
+          disabled: false
         }, [Validators.pattern(/\b((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\.|$)){4}\b/)]),
         cameraParamSpecs: new UntypedFormControl({
           value: this.getCameraParamSpecsReferenceCopy(camera),
@@ -468,7 +457,6 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
 
     this.cameras = retVal;
     this.setUpTableFormControls();
-    //this.cd.detectChanges();  // Fixes bug where the doorbell would come up with the wrong stream selected for motion after onvif discovery
   }
 
   toggle(el: { key: string, value: Camera }) {
@@ -579,7 +567,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   commitConfig() {
-    this.updating = true;
+    this.updating.set(true);
     this.reporting().dismiss();
     this.FixUpCameraData();
     let cams: Map<string, Camera> = new Map(this.cameras);
@@ -607,14 +595,14 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     this.cameraSvc.updateCameras(JSON.stringify(jsonObj)).subscribe({
       complete: () => {
         this.reporting().successMessage = "Update Cameras Successful!";
-        this.updating = false;
+        this.updating.set(false);
         // Update the saved data hash
         this.savedDataHash = objectHash(this.cameras);
-        this.cd.detectChanges();
+     //   this.cd.detectChanges();
       },
       error: reason => {
         this.reporting().errorMessage = reason
-        this.updating = false;
+        this.updating.set(false);
       }
     });
   }
@@ -632,13 +620,13 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   startOnvifSearch() {
-    this.discovering = true;
+    this.discovering.set(true);
     this.failed = new Map<string, string>();
     this.reporting().dismiss();
     this.cameraSvc.discover().subscribe({
       next: (result: { cams: Map<string, Camera>, failed: Map<string, string> }) => {
         this.cameras = result.cams;
-        this.discovering = false;
+        this.discovering.set(false);
         this.FixUpCameraData();
         this.failed = result.failed;
         if (this.cameras.size == 0)
@@ -646,7 +634,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       },
       error: reason => {
         this.reporting().errorMessage = reason;
-        this.discovering = false;
+        this.discovering.set(false);
       }
     });
   }
@@ -654,10 +642,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   totalNumberOfStreams(): number {
     let totalStreams = 0;
     this.cameras.forEach((cam: Camera) => {
-      cam.streams.forEach((stream: Stream) => {
-        ++totalStreams;
-      })
-    })
+      totalStreams += cam.streams.size;
+    });
     return totalStreams;
   }
 
@@ -807,17 +793,18 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     if (!this.dataHasChanged() && !this.anyInvalid())
       return true;
     else if (!this.deactivateConfirmed) {
-      this.checkDeactivate = true;
+      this.checkDeactivate.set(true);
       this.newUri = window.location.href;
     } else if (this.deactivateConfirmed) {
-      this.deactivateConfirmed = this.checkDeactivate = false;
+      this.deactivateConfirmed = false;
+      this.checkDeactivate.set(false);
       return true;
     }
     return false;
   }
 
   confirmDeactivate($event: boolean) {
-    this.checkDeactivate = false;
+    this.checkDeactivate.set(false);
     this.deactivateConfirmed = $event;
     if (this.deactivateConfirmed)
       window.location.href = this.newUri;
@@ -828,7 +815,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     this.cameraSvc.loadCameras().subscribe({
       next: cameras => {
         this.cameras = cameras;
-        this.downloading = false;
+        this.downloading.set(false);
         this.FixUpCameraData()
         this.savedDataHash = objectHash(this.cameras);
       },
@@ -836,7 +823,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         () => {
           this.createNew();
           this.reporting().errorMessage = new HttpErrorResponse({error: 'The configuration file is absent, empty or corrupt. Please set up the configuration for your cameras and save it.'});
-          this.downloading = false;
+          this.downloading.set(false);
         }
     });
     this.checkIfOnvifCredentialsPresent();
