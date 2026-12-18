@@ -107,7 +107,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   showOnvifCredentialsForm: boolean = false;
 
   failed: Map<string, string> = new Map<string, string>();
-  checkDeactivate: boolean = false;
+  checkDeactivate = signal<boolean>(false);
   showCameraDeleteConfirm: string = '';
   showStreamDeleteConfirm: string = '';
 
@@ -354,10 +354,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    * @param key
    */
   deleteCamera(key: number): boolean {
-  //  let retVal: boolean = Array.from(this.cameras.keys()).find(k => k === key) !== undefined;
     this.camControls.removeAt(key);
-    // this.cameras.delete(key);
-    // this.FixUpCameraData();
+    this.camControls.controls = [...this.camControls.controls];
     return true;
   }
 
@@ -814,17 +812,18 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     if (!this.dataHasChanged() && !this.anyInvalid())
       return true;
     else if (!this.deactivateConfirmed) {
-      this.checkDeactivate = true;
+      this.checkDeactivate.set(true);
       this.newUri = window.location.href;
     } else if (this.deactivateConfirmed) {
-      this.deactivateConfirmed = this.checkDeactivate = false;
+      this.deactivateConfirmed = false;
+      this.checkDeactivate.set(false);
       return true;
     }
     return false;
   }
 
   confirmDeactivate($event: boolean) {
-    this.checkDeactivate = false;
+    this.checkDeactivate .set(false);
     this.deactivateConfirmed = $event;
     if (this.deactivateConfirmed)
       window.location.href = this.newUri;

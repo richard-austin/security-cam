@@ -2,10 +2,10 @@
 Use of this source code is governed by an MIT-style license that
 can be found in the LICENSE file at http://angular.io/license -->
 
-@if (checkDeactivate) {
+@if (checkDeactivate()) {
   <app-confirm-can-deactivate (signalConfirmExit)="confirmDeactivate($event)"></app-confirm-can-deactivate>
 }
-<mat-card [ngClass]="{'grey-out': checkDeactivate}">
+<mat-card [ngClass]="{'grey-out': checkDeactivate()}">
   <mat-card-title>Configuration
     <span [matTooltip]="!haveOnvifCredentials ? 'Onvif credentials are not set, please enter a username and password. If your cameras do not use authentication for web admin or snapshots, this will not be required' : isGuest ? 'Disabled for guest' : 'Set or change the user name and password used For Onvif authentication. This is used for overall Onvif discovery.'"
       matTooltipClass="tooltip"
