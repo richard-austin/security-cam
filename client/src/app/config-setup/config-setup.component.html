@@ -69,14 +69,14 @@ can be found in the LICENSE file at http://angular.io/license -->
           <th *matHeaderCellDef mat-header-cell>Sorting</th>
           <td *matCellDef="let cam; let i = dataIndex" class="sort-buttons" mat-cell>
             <span>
-              <button (click)="moveDown(cam)"
+              <button (click)="moveDown(i)"
                 [disabled]="lastElement(i) || anyInvalid() || confirmNew || confirmNewLookup || isGuest"
                 [matTooltip]="lastElement(i) ? '' : 'Click to move '+cam.value.name+' down 1 step'"
                 [matTooltipShowDelay]="UtilsService.toolTipDelay"
                 class="sort-button-icon" mat-icon-button matTooltipClass="tooltip">
                 <mat-icon class="sort-button-icon">arrow_downward</mat-icon>
               </button>
-              <button (click)="moveUp(cam)"
+              <button (click)="moveUp(i)"
                 [disabled]="i=='0' || anyInvalid() || confirmNew || confirmNewLookup || isGuest"
                 [matTooltip]="i=='0' ? '' : 'Click to move '+cam.value.name+' up 1 step'"
                 [matTooltipShowDelay]="UtilsService.toolTipDelay"
@@ -118,18 +118,18 @@ can be found in the LICENSE file at http://angular.io/license -->
             <span [matTooltip]="cam.value.cred == '' ? 'Camera credentials are not set, please enter a username and password. If your cameras do not use authentication for web admin or snapshots, this will not be required' : isGuest ? 'Disabled for guest' : 'Set or change the user name and password used to access the cameras. All cameras should have the same user name and password.'"
                   [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
-              <button (click)="togglePasswordDialogue(i+1)" [disabled]="isGuest"
+              <button (click)="togglePasswordDialogue(i)" [disabled]="isGuest"
                 class="change-password-button2" mat-icon-button>
                 <mat-icon [ngClass]="{'no-credentials': cam.value.cred == ''}">security</mat-icon>
               </button>
               <div class="popup-dialogue">
-                @if (camForCredentialsEntry === camKey(i)) {
+                @if (camForCredentialsEntry() === i) {
                   <div [animate.enter]="animationEnter()"
                        [animate.leave]="animationLeave()"
-                  [ngClass]="{'mat-elevation-z15': camForCredentialsEntry==camKey(i)}">
+                  [ngClass]="{'mat-elevation-z15': camForCredentialsEntry()===i}">
                   <div>
                   </div>
-                  <app-camera-credentials (hideDialogue)="togglePasswordDialogue('')" [camera]="cam.value"
+                  <app-camera-credentials (hideDialogue)="togglePasswordDialogue(-1)" [camera]="cam.value"
                     [reporting]="reporting()">
                   </app-camera-credentials>
                 </div>
@@ -148,10 +148,10 @@ can be found in the LICENSE file at http://angular.io/license -->
               <mat-icon class="trash-can">delete</mat-icon>
             </button>
             <div class="popup-dialogue">
-              @if (showCameraDeleteConfirm === camKey(i)) {
+              @if (showCameraDeleteConfirm() === camKey(i)) {
                 <div [animate.enter]="animationEnter()"
                      [animate.leave]="animationLeave()"
-                [ngClass]="{'mat-elevation-z15': showCameraDeleteConfirm===camKey(i)}">
+                [ngClass]="{'mat-elevation-z15': showCameraDeleteConfirm()===camKey(i)}">
                 <div>
                 </div>
                 <app-row-delete-confirm [camKey]="camKey(i)"
@@ -230,10 +230,10 @@ can be found in the LICENSE file at http://angular.io/license -->
               <mat-icon class="voicemail">voicemail</mat-icon>
             </button>
             <div class="popup-recording-type-dialogue ">
-              @if (camForRecordingSetup === camKey(i)) {
+              @if (camForRecordingSetup() === camKey(i)) {
                 <div [animate.enter]="animationEnter()"
                      [animate.leave]="animationLeave()"
-                [ngClass]="{ 'mat-elevation-z15': camForRecordingSetup==camKey(i)}">
+                [ngClass]="{ 'mat-elevation-z15': camForRecordingSetup()==camKey(i)}">
                 <div>
                 </div>
                 @defer {
@@ -396,14 +396,14 @@ can be found in the LICENSE file at http://angular.io/license -->
                     </button>
                   </span>
                   <div class="popup-stream-delete-confirm-dialogue">
-                      @if (showStreamDeleteConfirm === camKey(camIndex) +streamKey(i)) {
+                      @if (showStreamDeleteConfirm() === camKey(camIndex) +streamKey(i)) {
                         <div [animate.enter]="animationEnter()"
                              [animate.leave]="animationLeave()"
-                      [ngClass]="{'mat-elevation-z15': showStreamDeleteConfirm===camKey(camIndex)+streamKey(i)}">
+                      [ngClass]="{'mat-elevation-z15': showStreamDeleteConfirm()===camKey(camIndex)+streamKey(i)}">
                       <div>
                       </div>
                       <app-row-delete-confirm [camKey]="camKey(camIndex)" [streamKey]="streamKey(i)"
-                        (delete)="deleteStream($event);toggleStreamDeleteConfirm($event)"
+                        (delete)="deleteStream(camIndex, i);toggleStreamDeleteConfirm($event)"
                         (hideDialogue)="toggleStreamDeleteConfirm($event)">
                       </app-row-delete-confirm>
                     </div>
@@ -585,7 +585,7 @@ can be found in the LICENSE file at http://angular.io/license -->
               <mat-icon>add_circle</mat-icon>
             </button>
             <div class="add-onvif-url-dialogue">
-                @if (showAddCameraDialogue) {
+                @if (showAddCameraDialogue()) {
                   <div [animate.enter]="animationEnter()"
                        [animate.leave]="animationLeave()"
                 class="mat-elevation-z15">
