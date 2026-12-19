@@ -26,7 +26,6 @@ import {MatSelectChange} from '@angular/material/select';
 import {BehaviorSubject} from 'rxjs';
 import {HttpErrorResponse} from "@angular/common/http";
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
-import {KeyValue} from '@angular/common';
 import {UtilsService} from '../shared/utils.service';
 import {OnvifCredentialsComponent} from "./camera-credentials/onvif-credentials.component";
 import {OnvifFailuresComponent} from "./onvif-failures/onvif-failures.component";
@@ -81,19 +80,18 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   cameraColumns = ['sorting', 'camera_id', 'creds', 'delete', 'expand', 'name', 'cameraParamSpecs', 'recording', 'address', 'snapshotUri', 'useRtspAuth', 'rtspTransport', 'backchannelAudioSupported', 'ptzControls', 'onvifHost'];
   cameraFooterColumns = ['buttons'];
 
-  expandedElement!: Camera | null;
+  expandedElement = signal<string>("");
   streamColumns = ['stream_id', 'delete', 'descr', 'audio', 'audio_encoding', 'audio_sample_rate', 'netcam_uri', 'defaultOnMultiDisplay'];
   streamFooterColumns = ['buttons']
-  camControls!: UntypedFormArray;
-  streamControls: UntypedFormArray[] = [];
+  camControls = signal<UntypedFormArray>(new UntypedFormArray([]));
   list$!: BehaviorSubject<Camera[]>;
   confirmSave: boolean = false;
-  confirmRestore: boolean = false;
+  confirmRestore = signal<boolean>(false);
   confirmNew: boolean = false;
   confirmNewLookup: boolean = false;
-  snapshotLoading: boolean = false;
+  snapshotLoading = signal<boolean>(false);
   snapshot: SafeResourceUrl | String = '';
-  snapShotKey: string = '';
+  snapShotKey = signal<string>('');
   camForCredentialsEntry = signal<number>(-1);
   camForRecordingSetup = signal<string>("");
   showAddCameraDialogue = signal<boolean>(false);
@@ -132,7 +130,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   getCamControl(index: number, fieldName: string): UntypedFormControl {
-    return this.camControls.at(index).get(fieldName) as UntypedFormControl;
+    return this.camControls().at(index).get(fieldName) as UntypedFormControl;
   }
 
   setPTZControlsCheckboxDisabledState(index: number): boolean {
@@ -160,7 +158,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   getStreamControl(camIndex: number, streamIndex: number, fieldName: string): UntypedFormControl {
-    let camera = this.camControls.at(camIndex);
+    let camera = this.camControls().at(camIndex);
     let streams = camera.get('streams');
     let streamFormGroup = streams?.get(streamIndex.toString());
     let streamControl = streamFormGroup?.get(fieldName);
@@ -265,7 +263,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    * setUpTableFormControls: Associate a FormControl with each editable field on the table
    */
   setUpTableFormControls(): void {
-    this.streamControls = [];
+    let streamControls: UntypedFormArray[] = [];
+
     this.list$ = new BehaviorSubject<Camera[]>(Array.from(this.cameras.values()));
 
     const toCameraGroups = this.list$.value.map((camera) => {
@@ -290,7 +289,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         }, {updateOn: "change"});
       });
 
-      this.streamControls.push(new UntypedFormArray(toStreamGroups));
+      streamControls.push(new UntypedFormArray(toStreamGroups));
       const onvifHostRegex = /^((([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))($|:([0-9]{1,4}|6[0-5][0-5][0-3][0-5])$)/;
       return new UntypedFormGroup({
         streams: new UntypedFormArray(toStreamGroups),
@@ -330,21 +329,22 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         }, [Validators.required]),
       }, {updateOn: "change"});
     });
-    this.camControls = new UntypedFormArray(toCameraGroups);
+    let camControls = new UntypedFormArray(toCameraGroups);
 
     // Ensure camera form controls highlight immediately if invalid
-    for (let i = 0; i < this.camControls.length; ++i) {
-      this.camControls.at(i).markAllAsTouched();
+    for (let i = 0; i < camControls.length; ++i) {
+      camControls.at(i).markAllAsTouched();
     }
 
     // Ensure stream form controls highlight immediately if invalid
-    this.streamControls.forEach((fa: UntypedFormArray) => {
+    streamControls.forEach((fa: UntypedFormArray) => {
       for (let i = 0; i < fa.length; ++i) {
         fa.at(i).markAllAsTouched();
       }
     });
-
-    this.savedDataHash = JSON.stringify(this.camControls.getRawValue());
+    this.camControls.set(camControls);
+    this.camControls().controls = [...camControls.controls];
+    this.savedDataHash = JSON.stringify(this.camControls().getRawValue());
   }
 
   /**
@@ -352,8 +352,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    * @param key
    */
   deleteCamera(key: number): boolean {
-    this.camControls.removeAt(key);
-    this.camControls.controls = [...this.camControls.controls];
+    this.camControls().removeAt(key);
+    this.camControls().controls = [...this.camControls().controls];
     return true;
   }
 
@@ -364,13 +364,13 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    */
   deleteStream(camKey: number, streamKey: number): boolean {
     let retVal: boolean = false;
-    const cam = this.camControls.at(camKey);
+    const cam = this.camControls().at(camKey);
     if (cam !== undefined) {
       const streams = cam.get('streams') as FormArray;
       if (streams) {
         streams.removeAt(streamKey);
         streams.controls = [...streams.controls];
-        this.expandedElement = cam.value;
+        this.expandedElement.set(this.camKey(camKey));
       }
     }
     return retVal;
@@ -477,32 +477,32 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     this.setUpTableFormControls();
   }
 
-  toggle(el: { key: string, value: Camera }) {
-    this.expandedElement = this.expandedElement === el.value ? null : el.value;
+  toggle(camKey: string) {
+    this.expandedElement.set(this.expandedElement() === camKey ? "" : camKey);
     this.showStreamDeleteConfirm.set('');
     this.showCameraDeleteConfirm.set('');
     this.camForRecordingSetup.set('');
   }
 
   lastElement(index: number) {
-    return this.camControls.length === index + 1;
+    return this.camControls().length === index + 1;
   }
 
   moveUp(camKey: number) {
-    if (camKey < this.camControls.length) {
-      let cam = this.camControls.at(camKey);
-      this.camControls.removeAt(camKey);
-      this.camControls.insert(camKey - 1, cam);
-      this.camControls.controls = [...this.camControls.controls];
+    if (camKey < this.camControls().length) {
+      let cam = this.camControls().at(camKey);
+      this.camControls().removeAt(camKey);
+      this.camControls().insert(camKey - 1, cam);
+      this.camControls().controls = [...this.camControls().controls];
     }
   }
 
   moveDown(camKey: number) {
     if (camKey >= 0) {
-      let cam = this.camControls.at(camKey);
-      this.camControls.removeAt(camKey);
-      this.camControls.insert(camKey + 1, cam);
-      this.camControls.controls = [...this.camControls.controls];
+      let cam = this.camControls().at(camKey);
+      this.camControls().removeAt(camKey);
+      this.camControls().insert(camKey + 1, cam);
+      this.camControls().controls = [...this.camControls().controls];
     }
   }
 
@@ -542,28 +542,29 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   anyInvalid(): boolean {
     let retVal: boolean = false;
 
-    this.camControls.controls.forEach((camControlFormGroup: AbstractControl) => {
+    this.camControls().controls.forEach((camControlFormGroup: AbstractControl) => {
       if (camControlFormGroup.invalid)
         retVal = true;
     })
 
-    if (!retVal)
-      for (let streamFormArrayKey in this.streamControls) {
-        this.streamControls[streamFormArrayKey].controls.forEach((streamControlFormGroup: AbstractControl) => {
-          if (streamControlFormGroup.invalid)
-            retVal = true;
-        });
-      }
+    // if (!retVal)
+    //   for (let streamFormArrayKey in this.streamControls) {
+    //     this.streamControls[streamFormArrayKey].controls.forEach((streamControlFormGroup: AbstractControl) => {
+    //       if (streamControlFormGroup.invalid)
+    //         retVal = true;
+    //     });
+    //   }
 
     return retVal;
   }
 
   dataHasChanged(): boolean {
-    return JSON.stringify(this.camControls.getRawValue()) !== this.savedDataHash;
+    return JSON.stringify(this.camControls().getRawValue()) !== this.savedDataHash;
   }
 
   restoreConfig() {
     this.ngOnInit();
+  //  this.expandedElement.set('');
   }
 
   commitConfig() {
@@ -597,7 +598,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         this.reporting().successMessage = "Update Cameras Successful!";
         this.updating.set(false);
         // Update the saved data hash
-        this.savedDataHash = JSON.stringify(this.camControls.getRawValue());
+        this.savedDataHash = JSON.stringify(this.camControls().getRawValue());
       },
       error: reason => {
         this.reporting().errorMessage = reason
@@ -646,32 +647,32 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     return totalStreams;
   }
 
-  getSnapshot(cam: KeyValue<string, Camera>) {
-    this.snapshotLoading = true;
-    if (this.snapShotKey === cam.key)
-      this.snapShotKey = '';
-    else if (cam.value.snapshotUri !== '') {
-      this.snapShotKey = cam.key;
-      this.cameraSvc.getSnapshot(cam.value).subscribe({
+  getSnapshot(cam: Camera, camKey: string) {
+    this.snapshotLoading.set(true);
+    if (this.snapShotKey() === camKey)
+      this.snapShotKey.set('');
+    else if (cam.snapshotUri !== '') {
+      this.snapShotKey.set(camKey);
+      this.cameraSvc.getSnapshot(cam).subscribe({
         next: result => {
           if (result !== null && result.body !== null) {
             let ab = result.body.arrayBuffer()
             ab.then((body => {
               this.snapshot = this.sanitizer.bypassSecurityTrustResourceUrl('data:image/jpeg;base64,' + this.toBase64(body));
-              this.snapshotLoading = false;
+              this.snapshotLoading.set(false);
             }))
           }
         },
         error: reason => {
           if (reason.status === 401) {
             this.reporting().warningMessage =
-              `Access to camera snapshot at ${cam.value.snapshotUri} is unauthorised. Please ensure the correct credentials for
-              ${cam.key} is set. (Click on the shield icon on this camera row).`;
+              `Access to camera snapshot at ${cam.snapshotUri} is unauthorised. Please ensure the correct credentials for
+              ${camKey} is set. (Click on the shield icon on this camera row).`;
           } else {
             this.reporting().errorMessage = reason;
           }
-          this.snapshotLoading = false;
-          this.snapShotKey = '';
+          this.snapshotLoading.set(false);
+          this.snapShotKey.set('');
         }
       });
     }
@@ -808,6 +809,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         this.cameras = cameras;
         this.downloading.set(false);
         this.setUpTableFormControls();
+
         // this.savedDataHash = objectHash(this.cameras);
       },
       error:

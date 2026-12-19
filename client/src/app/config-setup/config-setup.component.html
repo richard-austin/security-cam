@@ -63,7 +63,7 @@ can be found in the LICENSE file at http://angular.io/license -->
           [failures]="failed" [reporting]="reporting()">
         </app-onvif-failures>
       }
-      <table [dataSource]="camControls.controls" class="mat-elevation-z8" mat-table
+      <table [dataSource]="camControls().controls" class="mat-elevation-z8" mat-table
         multiTemplateDataRows>
         <ng-container matColumnDef="sorting">
           <th *matHeaderCellDef mat-header-cell>Sorting</th>
@@ -89,19 +89,19 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="camera_id">
           <th *matHeaderCellDef mat-header-cell>Camera ID</th>
-          <td (mousedown)="getSnapshot(cam)" *matCellDef="let cam; let i = dataIndex"
+          <td (mousedown)="getSnapshot(cam.value, camKey(i))" *matCellDef="let cam; let i = dataIndex"
             [style]="cam.value.snapshotUri != '' ? '  cursor: pointer;' : ''" class="snapshot" mat-cell
             matTooltip="The logical id of the camera (sequential numbering).{{cam.value.snapshotUri != '' ? ' Click to show a snapshot from this camera.' : ''}}"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="tooltip">
             {{ camKey(i) }}
-            @if (snapShotKey==camKey(i) && cam.value.snapshotUri !== '') {
+            @if (snapShotKey()==camKey(i) && cam.value.snapshotUri !== '') {
               <div>
-                @if (snapshotLoading) {
+                @if (snapshotLoading()) {
                   <mat-spinner [diameter]="25"></mat-spinner>
                 }
                 <div class="snapshot mat-elevation-z8">
-                  @if (!snapshotLoading) {
+                  @if (!snapshotLoading()) {
                     <img #outputframeid [src]="this.snapshot"
                       alt="Snapshot from {{camKey(i)}}">
                   }
@@ -167,13 +167,13 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="expand">
           <th *matHeaderCellDef mat-header-cell>Expand</th>
-          <td (click)="toggle(cam)" *matCellDef="let cam; let i = dataIndex" mat-cell>
+          <td (click)="toggle(camKey(i))" *matCellDef="let cam; let i = dataIndex" mat-cell>
             <button mat-icon-button
-              matTooltip="{{expandedElement == cam.value ? 'Hide' : 'Show'}} the streams for {{camKey(i)}}"
+              matTooltip="{{expandedElement() == camKey(i) ? 'Hide' : 'Show'}} the streams for {{camKey(i)}}"
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
               <mat-icon class="expand"
-                        [ngClass]="{'stream-open': expandedElement === cam.value, 'stream-closed': expandedElement !== cam.value}">
+                        [ngClass]="{'stream-open': expandedElement() === camKey(i), 'stream-closed': expandedElement() !== camKey(i)}">
                 arrow_right
               </mat-icon>
             </button>
@@ -370,7 +370,7 @@ can be found in the LICENSE file at http://angular.io/license -->
       <!-- Expanded Streams rows - The streams row is made up of this one column that spans across all columns -->
       <ng-container matColumnDef="expandedStreamDetail">
         <td *matCellDef="let cam; let camIndex=dataIndex" [attr.colspan]="cameraColumns.length" mat-cell>
-            <div #streams [style]="UtilsService.expandableStreamStyle(cam.value === expandedElement, streams)"
+            <div #streams [style]="UtilsService.expandableStreamStyle(camKey(camIndex) === expandedElement(), streams)"
             class="element-detail mat-elevation-z10">
             <table [dataSource]="cam.get('streams').controls"
               class="streams-info mat-elevation-z10" mat-table>
@@ -616,8 +616,8 @@ can be found in the LICENSE file at http://angular.io/license -->
             <span matTooltip="Undo ALL changes made in this session. This will restore the camera data to the state it was when you first entered the editor in this session."
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
-              @if (!confirmRestore && !confirmSave && !confirmNewLookup) {
-                <button (click)="confirmRestore=true"
+              @if (!confirmRestore() && !confirmSave && !confirmNewLookup) {
+                <button (click)="confirmRestore.set(true)"
                   [disabled]="!dataHasChanged() || confirmNew || confirmNewLookup || isGuest"
                   mat-icon-button>
                   <mat-icon>undo</mat-icon>
@@ -628,7 +628,7 @@ can be found in the LICENSE file at http://angular.io/license -->
             <span matTooltip="{{isGuest ? 'Disabled for guest' : 'Commit the current configuration in this editor'}}"
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
-              @if (!confirmSave && !confirmRestore && !confirmNewLookup) {
+              @if (!confirmSave && !confirmRestore() && !confirmNewLookup) {
                 <button (click)="confirmSave=true"
                   [disabled]="!dataHasChanged() || anyInvalid() || confirmNew || confirmNewLookup || isGuest"
                   mat-icon-button>
@@ -670,13 +670,13 @@ can be found in the LICENSE file at http://angular.io/license -->
                 </button>
               </span>
             }
-            @if (confirmRestore) {
+            @if (confirmRestore()) {
               <span class="confirm-group">
                 <span>Undo ALL changes to the configuration, are you sure?</span>
-                <button (click)="confirmRestore=false" color="cancel" mat-flat-button>
+                <button (click)="confirmRestore.set(false)" color="cancel" mat-flat-button>
                   Cancel
                 </button>
-                <button (click)="restoreConfig();confirmRestore=false;" [disabled]="isGuest"
+                <button (click)="restoreConfig();confirmRestore.set(false);" [disabled]="isGuest"
                   color="warn"
                   mat-flat-button>
                   Restore
@@ -695,8 +695,8 @@ can be found in the LICENSE file at http://angular.io/license -->
       </ng-container>
 
       <tr *matHeaderRowDef="cameraColumns" mat-header-row></tr>
-      <tr *matRowDef="let cam; columns: cameraColumns;"
-        [class.example-expanded-row]="expandedElement === cam.value" class="element-row" mat-row>
+      <tr *matRowDef="let cam; let i = index; columns: cameraColumns;"
+        [class.example-expanded-row]="expandedElement() === camKey(i)" class="element-row" mat-row>
       </tr>
 
       <tr *matRowDef="let e; columns: ['expandedStreamDetail']" class="detail-row" mat-row>
