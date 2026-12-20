@@ -91,7 +91,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   confirmNewLookup: boolean = false;
   snapshotLoading = signal<boolean>(false);
   snapshot: SafeResourceUrl | String = '';
-  snapShotKey = signal<string>('');
+  snapShotKey = signal<number>(-1);
   camForCredentialsEntry = signal<number>(-1);
   camForRecordingSetup = signal<string>("");
   showAddCameraDialogue = signal<boolean>(false);
@@ -259,6 +259,10 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     return 'stream' + (index + 1);
   }
 
+  getCredentialsControls(index: number): UntypedFormGroup {
+    return this.camControls().at(index).get("setPasswordForm") as UntypedFormGroup;
+  }
+
   /**
    * setUpTableFormControls: Associate a FormControl with each editable field on the table
    */
@@ -294,6 +298,13 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       return new UntypedFormGroup({
         streams: new UntypedFormArray(toStreamGroups),
         name: new UntypedFormControl(camera.name, [Validators.required, Validators.maxLength(25)]),
+
+        setPasswordForm:  new UntypedFormGroup({
+          cameraUserName: new UntypedFormControl("", [Validators.required, Validators.maxLength(20), Validators.pattern("^[a-zA-Z0-9](_(?!(\.|_))|\.(?!(_|\.))|[a-zA-Z0-9]){3,18}[a-zA-Z0-9]$")]),
+          cameraPassword: new UntypedFormControl("", [Validators.required, Validators.maxLength(25), Validators.pattern("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$")]),
+          cred: new UntypedFormControl(camera.cred, [Validators.required]),
+        }, {updateOn: "change"}),
+
         address: new UntypedFormControl({
           value: camera.address,
           disabled: this.getCameraAddressDisabledState(camera)
@@ -531,20 +542,21 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
                                             // the multi cam display default
     newCamera.streams.set('stream1', newStream);
     this.cameras.set('camera' + (this.cameras.size + 1), newCamera);
-    this.FixUpCameraData();
   }
 
   addStream(cam: Camera) {
     cam.streams.set('stream' + (cam.streams.size + 1), new Stream())
-    this.FixUpCameraData();
   }
 
   anyInvalid(): boolean {
     let retVal: boolean = false;
 
     this.camControls().controls.forEach((camControlFormGroup: AbstractControl) => {
+      const setPasswordForm = camControlFormGroup.get('setPasswordForm');
+      setPasswordForm?.disable();  // Prevent the set password form from invalidation everything because no usernamed/password is entered
       if (camControlFormGroup.invalid)
         retVal = true;
+      setPasswordForm?.enable();
     })
 
     // if (!retVal)
@@ -647,34 +659,37 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     return totalStreams;
   }
 
-  getSnapshot(cam: Camera, camKey: string) {
+  getSnapshot(index: number) {
     this.snapshotLoading.set(true);
-    if (this.snapShotKey() === camKey)
-      this.snapShotKey.set('');
-    else if (cam.snapshotUri !== '') {
-      this.snapShotKey.set(camKey);
-      this.cameraSvc.getSnapshot(cam).subscribe({
-        next: result => {
-          if (result !== null && result.body !== null) {
-            let ab = result.body.arrayBuffer()
-            ab.then((body => {
-              this.snapshot = this.sanitizer.bypassSecurityTrustResourceUrl('data:image/jpeg;base64,' + this.toBase64(body));
-              this.snapshotLoading.set(false);
-            }))
+    this.snapShotKey.set(this.snapShotKey() === -1 ? index : -1);
+    const snapshotUri = this.camControls().at(index).get("snapshotUri")?.value;
+    const passwordForm = this.camControls().at(index).get("setPasswordForm") as UntypedFormGroup;
+    if (passwordForm && this.snapShotKey() === index) {
+      const cred = passwordForm.get("cred")?.value;
+      if (snapshotUri !== '') {
+        this.cameraSvc.getSnapshot(snapshotUri, cred).subscribe({
+          next: result => {
+            if (result !== null && result.body !== null) {
+              let ab = result.body.arrayBuffer()
+              ab.then((body => {
+                this.snapshot = this.sanitizer.bypassSecurityTrustResourceUrl('data:image/jpeg;base64,' + this.toBase64(body));
+                this.snapshotLoading.set(false);
+              }))
+            }
+          },
+          error: reason => {
+            if (reason.status === 401) {
+              this.reporting().warningMessage =
+                `Access to camera snapshot at ${snapshotUri} is unauthorised. Please ensure the correct credentials for
+              ${this.camKey(index)} is set. (Click on the shield icon on this camera row).`;
+            } else {
+              this.reporting().errorMessage = reason;
+            }
+            this.snapshotLoading.set(false);
+            this.snapShotKey.set(-1);
           }
-        },
-        error: reason => {
-          if (reason.status === 401) {
-            this.reporting().warningMessage =
-              `Access to camera snapshot at ${cam.snapshotUri} is unauthorised. Please ensure the correct credentials for
-              ${camKey} is set. (Click on the shield icon on this camera row).`;
-          } else {
-            this.reporting().errorMessage = reason;
-          }
-          this.snapshotLoading.set(false);
-          this.snapShotKey.set('');
-        }
-      });
+        });
+      }
     }
   }
 

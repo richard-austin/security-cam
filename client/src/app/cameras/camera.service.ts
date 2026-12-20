@@ -288,8 +288,8 @@ export class CameraService {
       catchError((err: HttpErrorResponse) => throwError(err)));
   }
 
-  getSnapshot(cam: Camera): Observable<HttpResponse<Blob>> {
-    let params: {} = {url: cam.snapshotUri, cred: cam.cred}
+  getSnapshot(snapshotUri: string, cred: string): Observable<HttpResponse<Blob>> {
+    let params: {} = {url: snapshotUri, cred: cred}
     return this.http.post(this._baseUrl.getLink("onvif", "getSnapshot"), params, {
       observe: "response",
       responseType: "blob"

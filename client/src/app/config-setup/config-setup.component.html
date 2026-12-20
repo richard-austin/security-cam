@@ -89,13 +89,13 @@ can be found in the LICENSE file at http://angular.io/license -->
 
         <ng-container matColumnDef="camera_id">
           <th *matHeaderCellDef mat-header-cell>Camera ID</th>
-          <td (mousedown)="getSnapshot(cam.value, camKey(i))" *matCellDef="let cam; let i = dataIndex"
+          <td (mousedown)="getSnapshot(i)" *matCellDef="let cam; let i = dataIndex"
             [style]="cam.value.snapshotUri != '' ? '  cursor: pointer;' : ''" class="snapshot" mat-cell
             matTooltip="The logical id of the camera (sequential numbering).{{cam.value.snapshotUri != '' ? ' Click to show a snapshot from this camera.' : ''}}"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="tooltip">
             {{ camKey(i) }}
-            @if (snapShotKey()==camKey(i) && cam.value.snapshotUri !== '') {
+            @if (snapShotKey()===i && cam.value.snapshotUri !== '') {
               <div>
                 @if (snapshotLoading()) {
                   <mat-spinner [diameter]="25"></mat-spinner>
@@ -129,8 +129,7 @@ can be found in the LICENSE file at http://angular.io/license -->
                   [ngClass]="{'mat-elevation-z15': camForCredentialsEntry()===i}">
                   <div>
                   </div>
-                  <app-camera-credentials (hideDialogue)="togglePasswordDialogue(-1)" [camera]="cam.value"
-                    [reporting]="reporting()">
+                  <app-camera-credentials (hideDialogue)="togglePasswordDialogue(-1)" [setPasswordForm]="getCredentialsControls(i)" [reporting]="reporting()">
                   </app-camera-credentials>
                 </div>
                 }
