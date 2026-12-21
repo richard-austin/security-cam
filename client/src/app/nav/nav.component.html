@@ -4,8 +4,8 @@
   </a>
 
   <div>
-    @if (!noTemperature) {
-      <div [ngClass]="tempAlertClass">Core Temp: {{ temperature }} °C</div>
+    @if (!noTemperature()) {
+      <div [ngClass]="tempAlertClass">Core Temp: {{ temperature() }} °C</div>
     }
   </div>
 
@@ -205,7 +205,7 @@
     </mat-card-content>
   </mat-card>
 }
-@if (utilsService.cloudProxyRunning && !utilsService.activeMQTransportActive) {
+@if (utilsService.cloudProxyRunning() && !utilsService.activeMQTransportActive()) {
   <div class="no-transport-warning">
     <div>
       <mat-card-title>Not Connected To Transport</mat-card-title>

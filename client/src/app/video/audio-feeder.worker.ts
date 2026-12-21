@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
 import {timer} from "rxjs";
-import {VideoFeeder} from "src/app/video/video-feeder";
+import {Utf8ArrayToStr} from "src/app/shared/utf8-array-to-str";
 
 let audioFeeder: AudioWorker;
 let writer: WritableStreamDefaultWriter<AudioData>;
@@ -137,7 +137,7 @@ class AudioWorker {
     let array = new Uint8Array(packet);
     if (array[0] === 9) {
       let decoded_arr = array.slice(1);
-      let audioInfo = JSON.parse(VideoFeeder.Utf8ArrayToStr(decoded_arr));
+      let audioInfo = JSON.parse(Utf8ArrayToStr(decoded_arr));
       this.config.codec = audioInfo.codec_name == "aac" ? "mp4a.40.2" : "alaw";
       this.config.sampleRate = parseInt(audioInfo.sample_rate);
       this.audioDecoder.configure(this.config);

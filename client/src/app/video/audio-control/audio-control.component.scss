@@ -12,13 +12,17 @@ div.audio-control {
         width: 220px;
       }
 
-      > button {
+      > button[mat-icon-button] {
         margin-top: 15px;
+        position: relative;
+        z-index: 1;
+        margin-right: 15px;
 
         > mat-icon {
           cursor: pointer;
           margin-left: 0;
           color: white;
+          margin-right: 10px;
         }
       }
 

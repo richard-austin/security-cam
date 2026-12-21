@@ -1,4 +1,4 @@
-import { Injectable, NgZone, Optional } from '@angular/core';
+import {Injectable, NgZone, Optional, signal} from '@angular/core';
 import {
   from,
   fromEvent,
@@ -185,9 +185,9 @@ export class UserIdleService {
 
   getConfigValue(): UserIdleConfig {
     return {
-      idle: this.idleMillisec / 1000,
+      idle: signal<number>(this.idleMillisec / 1000),
       idleSensitivity: this.idleSensitivityMillisec / 1000,
-      timeout: this.timeout,
+      timeout: signal<number>(this.timeout),
       ping: this.pingMillisec / 1000
     };
   }
@@ -206,8 +206,8 @@ export class UserIdleService {
   }
 
   private setConfig(config: UserIdleConfig) {
-    if (config.idle) {
-      this.idleMillisec = config.idle * 1000;
+    if (config.idle()) {
+      this.idleMillisec = config.idle() * 1000;
     }
     if (config.ping) {
       this.pingMillisec = config.ping * 1000;
@@ -215,8 +215,8 @@ export class UserIdleService {
     if (config.idleSensitivity) {
       this.idleSensitivityMillisec = config.idleSensitivity * 1000;
     }
-    if (config.timeout) {
-      this.timeout = config.timeout;
+    if (config.timeout()) {
+      this.timeout = config.timeout();
     }
   }
 

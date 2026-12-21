@@ -21,7 +21,7 @@ export class UniStreamWebTransportClient {
   }
 
   /**
-   * Matches Go's AcceptUniStream + io.ReadAll:
+   * Matches AcceptUniStream + io.ReadAll:
    * Opens a unidirectional stream, writes raw binary, and closes to signal message end.
    */
   async sendMessage(payload: Uint8Array): Promise<void> {

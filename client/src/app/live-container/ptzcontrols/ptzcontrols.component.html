@@ -55,7 +55,7 @@
       <mat-card-subtitle>Presets</mat-card-subtitle>
       <mat-card-subtitle class="smaller-text">{{presetFunctionDescription()}}</mat-card-subtitle>
       <div>
-        @for (l of counter(maxPresets); let i = $index; track i) {
+        @for (l of counter(maxPresets()); let i = $index; track i) {
           <app-preset-button
             (click)="presetButtonPressed()"
             [reporting]="reporting()"
@@ -63,8 +63,8 @@
             [presetNumber]="(i+1).toString()"
             [presetInfo]="presetsInfo.presets[i]"
             [operation]="presetOperation()"
-            [isGuest]="isGuest"
-            matTooltip="{{isGuest ? 'Disabled for guest' : presetsTooltip(i+1)}}"
+            [isGuest]="isGuest()"
+            matTooltip="{{isGuest() ? 'Disabled for guest' : presetsTooltip(i+1)}}"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="tooltip">
           </app-preset-button>
@@ -72,11 +72,11 @@
       </div>
       <div>
         <mat-slide-toggle (change)="presetSaveSwitchChanged($event)"
-          [disabled]="clearPreset">
-          {{!savePreset ? "Save Preset" : "Goto Preset"}}
+          [disabled]="clearPreset()">
+          {{!savePreset() ? "Save Preset" : "Goto Preset"}}
         </mat-slide-toggle>
         <mat-slide-toggle (change)="clearPresetSwitchChanged($event)"
-          [disabled]="savePreset">
+          [disabled]="savePreset()">
           Clear Preset
         </mat-slide-toggle>
       </div>

@@ -13,7 +13,6 @@ export enum ePresetOperations {moveTo, saveTo, clearFrom}
   imports: [
     MatMiniFabButton
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./preset-button.component.scss']
 })
 export class PresetButtonComponent implements OnInit {

@@ -1,4 +1,6 @@
+import {signal} from "@angular/core";
+
 export class CurrentWifiConnection {
-  accessPoint!: string;
-  lines!: string[];
+  accessPoint = signal<string>('');
+  lines = signal<string[]>([]);
 }

@@ -3,7 +3,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef, HostListener, inject,
-  isDevMode,
+  isDevMode, model,
   OnDestroy,
   OnInit, Signal, signal, viewChild,
   viewChildren,
@@ -79,7 +79,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   updating = signal<boolean>(false);
   discovering = signal<boolean>(false);
 
-  cameras: Map<string, Camera> = new Map<string, Camera>();
+  cameras = signal<Map<string, Camera>>(new Map<string, Camera>());
   cameraColumns = ['sorting', 'camera_id', 'creds', 'delete', 'expand', 'name', 'cameraParamSpecs', 'recording', 'address', 'snapshotUri', 'useRtspAuth', 'rtspTransport', 'backchannelAudioSupported', 'ptzControls', 'onvifHost'];
   cameraFooterColumns = ['buttons'];
 
@@ -89,23 +89,25 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   camControls!: UntypedFormArray;
   streamControls: UntypedFormArray[] = [];
   list$!: BehaviorSubject<Camera[]>;
-  confirmSave: boolean = false;
-  confirmRestore: boolean = false;
-  confirmNew: boolean = false;
-  confirmNewLookup: boolean = false;
-  snapshotLoading: boolean = false;
+  confirmSave = signal<boolean>(false);
+  confirmRestore = signal<boolean>(false);
+  confirmNew = signal<boolean>(false);
+  confirmNewLookup = signal<boolean>(false);
+  snapshotLoading = signal<boolean>(false);
   snapshot: SafeResourceUrl | String = '';
   snapShotKey: string = '';
   camForCredentialsEntry: string = "";
   camForRecordingSetup: string = "";
   showAddCameraDialogue: boolean = false;
   isGuest: boolean = true;
-  gettingCameraDetails: boolean = false;
+  gettingCameraDetails = signal<boolean>(false);
   savedDataHash: string = "";
   haveOnvifCredentials: boolean = false;
   showOnvifCredentialsForm: boolean = false;
 
-  failed: Map<string, string> = new Map<string, string>();
+  failedList = model<Map<string, string>>(new Map<string, string>());
+  hasFailed = model<boolean>(false);
+
   checkDeactivate = signal<boolean>(false);
   showCameraDeleteConfirm: string = '';
   showStreamDeleteConfirm: string = '';
@@ -147,7 +149,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   updateCam(index: number, field: string, value: any) {
-    Array.from(this.cameras.values()).forEach((cam: Camera, i) => {
+    Array.from(this.cameras().values()).forEach((cam: Camera, i) => {
       if (i === index) { // @ts-ignore
         cam[field] = value;
       }
@@ -168,7 +170,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   updateStream(camIndex: number, streamIndex: number, field: string, value: any) {
     Array.from(  // Streams
       Array.from( // Cameras
-        this.cameras.values())[camIndex].streams.values()).forEach((stream: Stream, i) => {
+        this.cameras().values())[camIndex].streams.values()).forEach((stream: Stream, i) => {
       if (i === streamIndex) { // @ts-ignore
         stream[field] = value;
       }
@@ -201,7 +203,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   getCameraDeleteDisabledState(cam: { key: string, value: Camera }): boolean {
-    return this.cameras.size <= 1 || this.confirmSave || this.confirmNew || this.camForRecordingSetup === cam.key;
+    return this.cameras().size <= 1 || this.confirmSave() || this.confirmNew() || this.camForRecordingSetup === cam.key;
   }
 
   getStreamDeleteDisabledState(cam: { value: Camera; key: string; }, streamKey: string): boolean {
@@ -216,8 +218,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       })
       const isInvolvedWithRecording = (camera.recordingStream === streamKey) ||
         ((stream !== undefined) ? stream!.motion.enabled : false);
-      return (camera.streams.size <= 1) || this.confirmSave ||
-        this.confirmNew ||
+      return (camera.streams.size <= 1) || this.confirmSave() ||
+        this.confirmNew() ||
         isInvolvedWithRecording ||
         motionTriggeredRecording ||
         this.camForRecordingSetup === cam.key;
@@ -246,7 +248,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    */
   setUpTableFormControls(): void {
     this.streamControls = [];
-    this.list$ = new BehaviorSubject<Camera[]>(Array.from(this.cameras.values()));
+    this.list$ = new BehaviorSubject<Camera[]>(Array.from(this.cameras().values()));
 
     const toCameraGroups = this.list$.value.map((camera) => {
       let streamList$: BehaviorSubject<Stream[]> = new BehaviorSubject<Stream[]>(Array.from(camera.streams.values()));
@@ -325,8 +327,8 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    * @param key
    */
   deleteCamera(key: string): boolean {
-    let retVal: boolean = Array.from(this.cameras.keys()).find(k => k === key) !== undefined;
-    this.cameras.delete(key);
+    let retVal: boolean = Array.from(this.cameras().keys()).find(k => k === key) !== undefined;
+    this.cameras().delete(key);
     this.FixUpCameraData();
     return retVal;
   }
@@ -338,7 +340,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   deleteStream(c: { cam: string, stream: string }): boolean {
     let retVal: boolean = false;
 
-    let cam: Camera = this.cameras.get(c.cam) as Camera;
+    let cam: Camera = this.cameras().get(c.cam) as Camera;
     if (cam !== undefined) {
       retVal = Array.from(cam.streams.keys()).find(k => k === c.stream) !== undefined;
       if (retVal) {
@@ -369,7 +371,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     let streamNum: number = 1;  // Stream number on camera
     let retVal: Map<string, Camera> = new Map<string, Camera>();
 
-    this.cameras.forEach((camera: Camera) => {
+    this.cameras().forEach((camera: Camera) => {
       let streamMap: Map<string, Stream> = new Map<string, Stream>();
       if (camera.cameraParamSpecs === undefined || camera.cameraParamSpecs === null)
         camera.cameraParamSpecs = this.cameraSvc._cameraParamSpecs[0];
@@ -455,7 +457,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       ++camNum;
     });
 
-    this.cameras = retVal;
+    this.cameras.set(retVal);
     this.setUpTableFormControls();
   }
 
@@ -465,24 +467,24 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   lastElement(cam: KeyValue<string, Camera>) {
-    let key = Array.from(this.cameras.keys()).pop();
+    let key = Array.from(this.cameras().keys()).pop();
     return cam.key == key;
   }
 
   moveUp(cam: KeyValue<string, Camera>) {
     let prevKey: string = "";
     let gotPrevKey = false;
-    this.cameras.forEach((v, k) => {
+    this.cameras().forEach((v, k) => {
       if (k == cam.key)
         gotPrevKey = true;
 
       if (!gotPrevKey)
         prevKey = k;
     });
-    let temp = this.cameras.get(prevKey);
+    let temp = this.cameras().get(prevKey);
     if (temp != undefined) {
-      this.cameras.set(prevKey, cam.value);
-      this.cameras.set(cam.key, temp);
+      this.cameras().set(prevKey, cam.value);
+      this.cameras().set(cam.key, temp);
     }
     this.FixUpCameraData();
   }
@@ -490,7 +492,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   moveDown(cam: KeyValue<string, Camera>) {
     let nextKey: string = "";
     let getNextKey = false;
-    this.cameras.forEach((v, k) => {
+    this.cameras().forEach((v, k) => {
       if (getNextKey) {
         nextKey = k;
         getNextKey = false;
@@ -498,10 +500,10 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
       if (k == cam.key)
         getNextKey = true;
     });
-    let temp = this.cameras.get(nextKey);
+    let temp = this.cameras().get(nextKey);
     if (temp != undefined) {
-      this.cameras.set(nextKey, cam.value);
-      this.cameras.set(cam.key, temp);
+      this.cameras().set(nextKey, cam.value);
+      this.cameras().set(cam.key, temp);
     }
     this.FixUpCameraData();
   }
@@ -530,7 +532,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     newStream.defaultOnMultiDisplay = true; // Set the first stream defined for the camera to be
                                             // the multi cam display default
     newCamera.streams.set('stream1', newStream);
-    this.cameras.set('camera' + (this.cameras.size + 1), newCamera);
+    this.cameras().set('camera' + (this.cameras().size + 1), newCamera);
     this.FixUpCameraData();
   }
 
@@ -559,7 +561,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   dataHasChanged(): boolean {
-    return objectHash(this.cameras) !== this.savedDataHash;
+    return objectHash(this.cameras()) !== this.savedDataHash;
   }
 
   restoreConfig() {
@@ -570,7 +572,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     this.updating.set(true);
     this.reporting().dismiss();
     this.FixUpCameraData();
-    let cams: Map<string, Camera> = new Map(this.cameras);
+    let cams: Map<string, Camera> = new Map(this.cameras());
     // First convert the map to JSON
     let jsonObj: {} = {};
 
@@ -597,7 +599,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
         this.reporting().successMessage = "Update Cameras Successful!";
         this.updating.set(false);
         // Update the saved data hash
-        this.savedDataHash = objectHash(this.cameras);
+        this.savedDataHash = objectHash(this.cameras());
      //   this.cd.detectChanges();
       },
       error: reason => {
@@ -611,25 +613,27 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
    * createNew: Start new configuration with a single camera and stream
    */
   createNew() {
-    this.cameras = new Map<string, Camera>();
-    this.cameras.set('camera1', new Camera());
+    this.cameras.set(new Map<string, Camera>());
+    this.cameras().set('camera1', new Camera());
     let stream1: Stream = new Stream();
     stream1.defaultOnMultiDisplay = true;  // There must always be just one default on multi display so set it on the only stream.
-    this.cameras.get('camera1')?.streams.set('stream1', stream1);
+    this.cameras().get('camera1')?.streams.set('stream1', stream1);
     this.FixUpCameraData();
   }
 
   startOnvifSearch() {
     this.discovering.set(true);
-    this.failed = new Map<string, string>();
+    this.failedList.set(new Map<string, string>());
+    this.hasFailed.set(false);
     this.reporting().dismiss();
     this.cameraSvc.discover().subscribe({
       next: (result: { cams: Map<string, Camera>, failed: Map<string, string> }) => {
-        this.cameras = result.cams;
+        this.cameras.set(result.cams);
         this.discovering.set(false);
         this.FixUpCameraData();
-        this.failed = result.failed;
-        if (this.cameras.size == 0)
+        this.failedList.set(result.failed);
+        this.hasFailed.set(this.failedList().size > 0);
+        if (this.cameras().size == 0)
           this.reporting().warningMessage = "No cameras were found on this network"
       },
       error: reason => {
@@ -641,14 +645,14 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
 
   totalNumberOfStreams(): number {
     let totalStreams = 0;
-    this.cameras.forEach((cam: Camera) => {
+    this.cameras().forEach((cam: Camera) => {
       totalStreams += cam.streams.size;
     });
     return totalStreams;
   }
 
   getSnapshot(cam: KeyValue<string, Camera>) {
-    this.snapshotLoading = true;
+    this.snapshotLoading.set(true);
     if (this.snapShotKey === cam.key)
       this.snapShotKey = '';
     else if (cam.value.snapshotUri !== '') {
@@ -659,7 +663,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
             let ab = result.body.arrayBuffer()
             ab.then((body => {
               this.snapshot = this.sanitizer.bypassSecurityTrustResourceUrl('data:image/jpeg;base64,' + this.toBase64(body));
-              this.snapshotLoading = false;
+              this.snapshotLoading.set(false);
             }))
           }
         },
@@ -671,7 +675,7 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
           } else {
             this.reporting().errorMessage = reason;
           }
-          this.snapshotLoading = false;
+          this.snapshotLoading.set(false);
           this.snapShotKey = '';
         }
       });
@@ -749,28 +753,29 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
   }
 
   startFindCameraDetails(onvifUrl: string) {
-    this.gettingCameraDetails = true;
+    this.gettingCameraDetails.set(true);
     this.cameraSvc.discoverCameraDetails(onvifUrl).subscribe({
       next: (result: { cam: Camera, failed: Map<string, string> }) => {
         if (result.failed.size == 1) {
           const fKey = result.failed.keys().next().value;
-          if (this.failed === undefined)
-            this.failed = result.failed;
-          else if (fKey !== undefined && !this.failed.has(fKey)) {
+          if (this.failedList().size === 0)
+            this.failedList.set(result.failed);
+          else if (fKey !== undefined && !this.failedList().has(fKey)) {
             const fVal = result.failed.values().next().value;
             if (fVal !== undefined)
-              this.failed.set(fKey, fVal);
+              this.failedList().set(fKey, fVal);
           }
+          this.hasFailed.set(this.failedList().size > 0);
         }
         if (result.cam !== undefined) {
-          this.cameras.set('camera' + (this.cameras.size + 1), result.cam);
+          this.cameras().set('camera' + (this.cameras().size + 1), result.cam);
           this.FixUpCameraData();
         }
-        this.gettingCameraDetails = false;
+        this.gettingCameraDetails.set(false);
       },
       error: reason => {
         this.reporting().errorMessage = reason;
-        this.gettingCameraDetails = false;
+        this.gettingCameraDetails.set(false);
       }
     });
   }
@@ -814,10 +819,10 @@ export class ConfigSetupComponent implements CanComponentDeactivate, OnInit, Aft
     // Set up the available streams/cameras for selection by the checkboxes
     this.cameraSvc.loadCameras().subscribe({
       next: cameras => {
-        this.cameras = cameras;
+        this.cameras.set(cameras);
         this.downloading.set(false);
         this.FixUpCameraData()
-        this.savedDataHash = objectHash(this.cameras);
+        this.savedDataHash = objectHash(this.cameras());
       },
       error:
         () => {

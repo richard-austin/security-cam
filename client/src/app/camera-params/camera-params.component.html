@@ -2,7 +2,7 @@
   <mat-card class="mat-elevation-z8">
     <mat-card-title>View/Set Parameters</mat-card-title>
     <mat-card-subtitle>{{ cam.name }}</mat-card-subtitle>
-    @if (downloading) {
+    @if (downloading()) {
       <mat-card-content class="wait-box">
         <span class="wait-spinner">
           <mat-spinner [diameter]="25"></mat-spinner>
@@ -10,7 +10,7 @@
         </span>
       </mat-card-content>
     }
-    <mat-card-content [ngStyle]="downloading ? {display: 'none'} : {display: 'block'}">
+    <mat-card-content [ngStyle]="downloading() ? {display: 'none'} : {display: 'block'}">
       <div [formGroup]="camControlFormGroup">
         @if (camType() === cameraTypes.sv3c) {
           <div>

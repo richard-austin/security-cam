@@ -1,10 +1,10 @@
-import {Injectable, signal, WritableSignal} from '@angular/core';
+import {Injectable, Signal, signal, WritableSignal} from '@angular/core';
 import {HttpClient, HttpErrorResponse, HttpHeaders} from "@angular/common/http";
 import {BaseUrl} from "./BaseUrl/BaseUrl";
 import {firstValueFrom, Observable, Subject, throwError} from "rxjs";
 import {catchError, tap} from "rxjs/operators";
 import {CameraParams, Camera} from "../cameras/Camera";
-import {environment} from "../../environments/environment";
+import {environment} from "src/environments/environment";
 import {cameraType} from '../cameras/camera.service';
 import {IMessage} from "@stomp/stompjs";
 
@@ -108,8 +108,8 @@ export class UtilsService {
   private _messaging: Subject<any> = new Subject<any>();
   private _isGuestAccount: boolean = true;
   speakActive: boolean = true;
-  private _activeMQTransportActive: boolean = false;
-  private _cloudProxyRunning: boolean = false;
+  private _activeMQTransportActive = signal<boolean>(false);
+  private _cloudProxyRunning = signal<boolean>(false);
   adHocDevices!: Array<Device>;
   public static readonly toolTipDelay = 1000;
   _useWebTransport: boolean = false;
@@ -327,7 +327,7 @@ export class UtilsService {
     else
       strMsg = message.body;
     let status: { transportActive: boolean } = JSON.parse(strMsg)
-    this._activeMQTransportActive = status.transportActive;
+    this._activeMQTransportActive.set(status.transportActive);
   }
 
   setWebTransportAuthToken(message: IMessage) {
@@ -335,19 +335,19 @@ export class UtilsService {
     this.webTransportAccessToken.set(msgObj.value);
   }
 
-  get activeMQTransportActive(): boolean {
+  get activeMQTransportActive(): Signal<boolean> {
     return this._activeMQTransportActive
   }
 
   set activeMQTransportActive(value: boolean) {
-    this._activeMQTransportActive = value;
+    this._activeMQTransportActive.set(value);
   }
-  get cloudProxyRunning(): boolean {
+  get cloudProxyRunning(): Signal<boolean> {
     return this._cloudProxyRunning;
   }
 
   set cloudProxyRunning(value: boolean) {
-    this._cloudProxyRunning = value;
+    this._cloudProxyRunning.set(value);
   }
 
   getUserAuthorities(): Observable<{ authority: string }[]> {

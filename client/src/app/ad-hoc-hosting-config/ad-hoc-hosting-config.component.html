@@ -3,7 +3,7 @@
     <mat-card-title>Ad Hoc Device Hosting Admin</mat-card-title>
     <app-reporting #errorReporting></app-reporting>
     <mat-card-content #scrollableContent class="scrollable-content">
-      <table mat-table [dataSource]="devices" [trackBy]="trackBy" class="mat-elevation-z8">
+      <table mat-table [dataSource]="devices()" [trackBy]="trackBy" class="mat-elevation-z8">
         <ng-container matColumnDef="delete">
           <th *matHeaderCellDef mat-header-cell>Delete</th>
           <td *matCellDef="let device; let i = index" mat-cell>
@@ -13,10 +13,10 @@
               <mat-icon class="trash-can">delete</mat-icon>
             </button>
             <div class="popup-dialogue">
-              @if (showDeviceDeleteConfirm === i) {
+              @if (showDeviceDeleteConfirm() === i) {
                 <div [animate.enter]="animationEnter()"
                      [animate.leave]="animationLeave()"
-                   [ngClass]="{'mat-elevation-z15': showDeviceDeleteConfirm===i}">
+                   [ngClass]="{'mat-elevation-z15': showDeviceDeleteConfirm()===i}">
                 <div>
                 </div>
                 <app-row-delete-confirm [camKey]="device.name"

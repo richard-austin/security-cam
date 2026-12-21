@@ -1,4 +1,5 @@
 import {UniStreamWebTransportClient} from "src/app/video/BinaryWebTransportClient";
+import {Utf8ArrayToStr} from "src/app/shared/utf8-array-to-str";
 
 export class VideoFeeder {
   private decoder!: VideoDecoder;
@@ -45,30 +46,6 @@ export class VideoFeeder {
 
   configSupported!: VideoDecoderSupport;
 
-  processMessage = async (data: Uint8Array): Promise<void> => {
-    // let processStart = performance.now();
-    if (this.decoder.state !== "configured") {
-      const config = {codec: this.codec, optimizeForLatency: true, hardwareAcceleration: this.hardwareAcceleration};
-      this.configSupported = await VideoDecoder.isConfigSupported(config)
-      if (this.configSupported.supported) {
-        this.decoder.configure(config);
-      } else {
-        this.ws.close(4000, "Codec not supported")
-        postMessage({warningMessage: "The codec string " + this.codec + " is not supported on this browser"});
-      }
-    }
-    if (this.configSupported.supported) {
-      const chunk = new EncodedVideoChunk({
-        timestamp: (performance.now()) * 1000,  // Make the video.ontimeupdate and video.currentTime have correct run time
-        duration: 0,
-        type: (this.isHEVC ? (data[this.fourByteStart ? 4 : 3] === 0x40) : ((data[4] & 0x0f) === 7)) ? "key" : "delta",
-        data: data,
-      });
-      this.decoder.decode(chunk);
-    }
-    // console.log("process time: "+(performance.now()-processStart))
-  }
-
   setUpWebsocketConnection() {
     this.isHEVC = false;
     this.ws = new WebSocket(this.url);
@@ -78,7 +55,7 @@ export class VideoFeeder {
         let array = new Uint8Array(event.data)
         if (array[0] === 9) {
           let decoded_arr = array.slice(1);
-          this.codec = VideoFeeder.Utf8ArrayToStr(decoded_arr);
+          this.codec = Utf8ArrayToStr(decoded_arr);
           this.isHEVC = this.codec.includes("hvc1")
           console.log('first video packet with codec data: ' + this.codec);
           this.started = true;
@@ -115,19 +92,22 @@ export class VideoFeeder {
       this.ws.close()
   }
 
-  onStreamMessage = (data: Uint8Array) => {
-    let Utf8ArrayToStr = (array: Uint8Array): string => {
-      let out, i, len;
-      out = '';
-      len = array.length;
-      i = 0;
-      while (i < len) {
-        out += String.fromCharCode(array[i]);
-        ++i;
-      }
-      return out;
+  async processWebTransportChunk(value: ArrayBuffer): Promise<void> {
+    this.resetTimeout();
+    this.buffer = new Uint8Array(value);
+    const isStartFrame = this.isStartFrame(this.buffer);
+    const isKeyFrame = isStartFrame ? this.isKeyFrame(this.buffer) : false;
+
+    if (isKeyFrame) {
+      this.firstKeyFrameReceived = true;
     }
 
+    if (this.firstKeyFrameReceived) {
+      await this.processMessage(this.buffer, isKeyFrame);
+    }
+  }
+
+  onStreamMessage = async (data: Uint8Array) => {
     if (!this.started) {
       let array = data;
       if (data instanceof Uint8Array)
@@ -140,10 +120,9 @@ export class VideoFeeder {
         } else
           console.error("No video codec was found")
     } else {
-      this.processChunk(data.buffer as ArrayBuffer).then();
+      await this.processWebTransportChunk(data.buffer as ArrayBuffer);
     }
   }
-
 
   webTransportClient!: UniStreamWebTransportClient
 
@@ -176,28 +155,8 @@ export class VideoFeeder {
     }
   }
 
-  async putLargeFrames(): Promise<void> {
-    if (this.largeBuffers.length > 0) {
-      let totalLength = 0;
-      this.largeBuffers.forEach((element: Uint8Array) => {
-        totalLength += element.length;
-      });
-      let offset = 0;
-      const mergedArray = new Uint8Array(totalLength);
-      this.largeBuffers.forEach((element: Uint8Array) => {
-        mergedArray.set(element, offset);
-        offset += element.length;
-      });
-      this.largeBuffers = [];
-      await this.processMessage(mergedArray);
-    }
-  }
-
   readonly hevcStart: Uint8Array = new Uint8Array([0x00, 0x00, 0x01]);
   readonly generalStart: Uint8Array = new Uint8Array([0x00, 0x00, 0x00, 0x01]);
-  readonly h264KeyFrame1: Uint8Array = new Uint8Array([0x67, 0x64]);
-  readonly h264KeyFrame2: Uint8Array = new Uint8Array([0x27, 0x64]);
-  readonly h264KeyFrame3: Uint8Array = new Uint8Array([0x61, 0x88]);
 
   isStartFrame(buffer: Uint8Array): boolean {
     let startFrame: boolean = this.generalStart.every((value, index) => value === buffer[index]);
@@ -215,65 +174,108 @@ export class VideoFeeder {
   }
 
   /**
-   * isKeyFrame: Detects h264 and hevc keyframes. isStartFrame must be called before the first use of this.
-   * @param buffer Encoded h264 or hevc video block.
+   * Detects H.264 and HEVC keyframes across all profiles by inspecting the NAL unit type.
+   * Requires `this.fourByteStart` to be set via `isStartFrame` first.
    */
   isKeyFrame(buffer: Uint8Array): boolean {
+    const offset = this.fourByteStart ? 4 : 3;
+    if (buffer.length <= offset) return false;
+
+    const nalHeader = buffer[offset];
+
     if (this.isHEVC) {
-      let bytePosition = this.fourByteStart ? 4 : 3;
-      const byte = (buffer[bytePosition] >> 1) & 0x3f;
-      return byte === 0x19 || byte === 0x20;
+      const nalType = (nalHeader >> 1) & 0x3f;
+      // 19: IDR_W_RADL, 20: IDR_N_LP, 21: CRA_NUT, 32: VPS, 33: SPS
+      return (
+        nalType === 19 ||
+        nalType === 20 ||
+        nalType === 21 ||
+        nalType === 32 ||
+        nalType === 33
+      );
     } else {
-      let isKeyFrame = this.h264KeyFrame1.every((value, index) => value === buffer[index + 4]);
-      if (!isKeyFrame)
-        isKeyFrame = this.h264KeyFrame2.every((value, index) => value === buffer[index + 4]);
-      if (!isKeyFrame)
-        isKeyFrame = this.h264KeyFrame3.every((value, index) => value === buffer[index + 4]);
-      return isKeyFrame;
+      const nalType = nalHeader & 0x1f;
+      // 5: IDR slice (keyframe), 7: SPS (always precedes keyframes in Annex B streams)
+      return nalType === 5 || nalType === 7;
+    }
+  }
+  // Track whether the current buffered multi-packet frame is a keyframe
+  private currentBufferIsKeyFrame = false;
+
+  processMessage = async (data: Uint8Array, isKeyFrame: boolean): Promise<void> => {
+    if (this.decoder.state !== "configured") {
+      const config = {
+        codec: this.codec,
+        optimizeForLatency: true,
+        hardwareAcceleration: this.hardwareAcceleration,
+      };
+      this.configSupported = await VideoDecoder.isConfigSupported(config);
+      if (this.configSupported.supported) {
+        this.decoder.configure(config);
+      } else {
+        this.ws.close(4000, "Codec not supported");
+        postMessage({ warningMessage: "The codec string " + this.codec + " is not supported on this browser" });
+      }
+    }
+
+    if (this.configSupported.supported) {
+      const chunk = new EncodedVideoChunk({
+        timestamp: performance.now() * 1000,
+        duration: 0,
+        type: isKeyFrame ? "key" : "delta",
+        data: data,
+      });
+      this.decoder.decode(chunk);
+    }
+  };
+
+  async putLargeFrames(): Promise<void> {
+    if (this.largeBuffers.length > 0) {
+      let totalLength = 0;
+      this.largeBuffers.forEach((element: Uint8Array) => {
+        totalLength += element.length;
+      });
+      let offset = 0;
+      const mergedArray = new Uint8Array(totalLength);
+      this.largeBuffers.forEach((element: Uint8Array) => {
+        mergedArray.set(element, offset);
+        offset += element.length;
+      });
+      this.largeBuffers = [];
+      await this.processMessage(mergedArray, this.currentBufferIsKeyFrame);
     }
   }
 
   async processChunk(value: ArrayBuffer): Promise<void> {
-    //  let processChunkStart = performance.now();
     this.resetTimeout();
     this.buffer = new Uint8Array(value);
     const isStartFrame = this.isStartFrame(this.buffer);
+    const isKeyFrame = isStartFrame ? this.isKeyFrame(this.buffer) : false;
 
-    const isKeyFrame = this.isKeyFrame(this.buffer);
-
-    if (isKeyFrame)
+    if (isKeyFrame) {
       this.firstKeyFrameReceived = true;
+    }
+
     if (this.firstKeyFrameReceived) {
       if (isStartFrame && this.bufferInUse) {
         await this.putLargeFrames();
         this.bufferInUse = false;
       }
-      // If the length is the maximum packet size, put into the large buffers array to append
-      //  together for processing by the decoder
-      if (value.byteLength >= 32767)
-        /**
-         TODO: Need to find the actual packet length as this will fail if a camera has a
-         shorter max packet length than 32K, or if multiple packets are conjoined.
-         **/
-        this.bufferInUse = true;
-      if (this.bufferInUse) {
-        this.largeBuffers.push(this.buffer);
-      } else if (isStartFrame)
-        await this.processMessage(this.buffer);
-      else
-        console.error("Video processing: malformed message received")
-    }
-  }
 
-  static Utf8ArrayToStr(array: Uint8Array): string {
-    let out, i, len;
-    out = '';
-    len = array.length;
-    i = 0;
-    while (i < len) {
-      out += String.fromCharCode(array[i]);
-      ++i;
+      if (value.byteLength >= 32767) {
+        this.bufferInUse = true;
+      }
+
+      if (this.bufferInUse) {
+        if (isStartFrame) {
+          this.currentBufferIsKeyFrame = isKeyFrame;
+        }
+        this.largeBuffers.push(this.buffer);
+      } else if (isStartFrame) {
+        await this.processMessage(this.buffer, isKeyFrame);
+      } else {
+        console.error("Video processing: malformed message received");
+      }
     }
-    return out;
   }
 }

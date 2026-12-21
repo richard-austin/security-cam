@@ -1,12 +1,10 @@
 import {
   AfterViewInit,
-  ChangeDetectorRef,
   Component,
   OnDestroy,
   OnInit,
   Signal,
   viewChild,
-  ChangeDetectionStrategy
 } from '@angular/core';
 import {CameraService} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
@@ -28,7 +26,6 @@ import {ReportingComponent} from "../reporting/reporting.component";
     PTZControlsComponent,
     VideoComponent
 ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./live-container.component.scss']
 })
 export class LiveContainerComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -39,7 +36,7 @@ export class LiveContainerComponent implements OnInit, AfterViewInit, OnDestroy 
   camera!: Camera;
   stream!: Stream;
 
-  constructor(private route: ActivatedRoute, public cameraSvc: CameraService, private utilsService: UtilsService, private cd: ChangeDetectorRef) {
+  constructor(private route: ActivatedRoute, public cameraSvc: CameraService, private utilsService: UtilsService) {
     // Use route.paramMap to get the stream name correctly if we switch directly between live streams
     this.route.paramMap.subscribe((paramMap) => {
       let streamName: string = paramMap.get('streamName') as string;
@@ -60,13 +57,13 @@ export class LiveContainerComponent implements OnInit, AfterViewInit, OnDestroy 
 
   setupVideo() {
     this.reporting().dismiss();
-    this.video().visible = false;
+    this.video().visible.set(false);
     this.timerHandle?.unsubscribe();
     if (this.camera !== undefined && this.stream !== undefined) {
       if (this.video !== undefined) {
         this.video().setSource(this.camera, this.stream);
         this.video().setInitialAudioSettings(false,0.4, false, 5);
-        this.video().visible = true;
+        this.video().visible.set(true);
       }
     } else
       this.showInvalidInput();
@@ -97,7 +94,6 @@ export class LiveContainerComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   ngAfterViewInit(): void {
-      this.cd.detectChanges();
       this.video().setSize(100);
   }
 

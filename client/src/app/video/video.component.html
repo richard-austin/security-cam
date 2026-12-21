@@ -1,11 +1,11 @@
-<div [style.display]="visible ? 'block' : 'none'">
+<div [style.display]="visible() ? 'block' : 'none'">
   <app-reporting></app-reporting>
   <div class="row">
     <mat-card class="mx-auto hide-background mat-elevation-z0">
       <mat-card-title class="mat-elevation-z8">
-        {{ mediaFeeder.camName + " (" + mediaFeeder.streamDescr + ") " }} <span class="vid-time">{{ currentTime }}</span>@if (!isLive()) {
+        {{ mediaFeeder.camName + " (" + mediaFeeder.streamDescr + ") " }} <span class="vid-time">{{ currentTime() }}</span>@if (!isLive()) {
         <span
-          class="duration-time"> - {{ totalTime }}
+          class="duration-time"> - {{ totalTime() }}
         </span>
       }
       </mat-card-title>
@@ -28,7 +28,7 @@
           <div class="audio-controls-dialogue">
             @if (showAudioControls()) {
               <div [animate.enter]="enterClass()" [animate.leave]="farewell()">
-                @if (stream && stream.audio && !mediaFeeder.noAudio) {
+                @if (stream() && stream()?.audio && !mediaFeeder.noAudio) {
                   <app-audio-control [initialMuteState]="mediaFeeder.isMuted"
                                      (muteAudio)="toggleMuteAudio()" [initialLevel]="mediaFeeder.gain"
                                      (setLevel)="setVolume($event.valueOf())"
@@ -41,7 +41,7 @@
               </div>
             }
           </div>
-          @if (stream && stream.audio && !mediaFeeder.noAudio) {
+          @if (stream() && stream()?.audio && !mediaFeeder.noAudio) {
             <label class="video-buttons"
                    [ngClass]="{'audio-latency-correction': mediaFeeder.audioLatencyOverrun}"
                    [matTooltip]="'Click to '+(!showAudioControls() ? 'show' : 'hide')+' audio controls, or Ctrl click to ' + (mediaFeeder.isMuted ? 'unmute' : 'mute') + ' sound'"
@@ -60,7 +60,7 @@
               matTooltipClass="video-buttons-tooltip">
               <mat-icon
                 [ngClass]="{'audio-out-inactive': !utilsService.speakActive && !audioBackchannel.audioToggle && !utilsService.isGuestAccount, 'audio-out-active':  utilsService.speakActive && audioBackchannel.audioToggle && !utilsService.isGuestAccount, 'audio-out-disabled': (utilsService.speakActive && !audioBackchannel.audioToggle) || utilsService.isGuestAccount}"
-                (click)="audioBackchannel.toggleAudioOut(mediaFeeder.camera, stream)">{{ audioBackchannel.audioToggle ? 'mic' : 'mic_off' }}
+                (click)="audioBackchannel.toggleAudioOut(mediaFeeder.camera, stream())">{{ audioBackchannel.audioToggle ? 'mic' : 'mic_off' }}
               </mat-icon>
             </label>
             <select [disabled]="utilsService.speakActive"

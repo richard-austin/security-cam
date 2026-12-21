@@ -5,7 +5,7 @@ import {ReportingComponent} from "../reporting/reporting.component";
 import NavComponent from "../nav/nav.component";
 import {AudioStream} from "./audio-stream";
 import {initMSTG} from "./media-stream-track-generator";
-import {Signal} from "@angular/core";
+import {signal, Signal} from "@angular/core";
 
 // MediaStreamTrackGenerator not in lib.dom.d.ts
 declare let MediaStreamTrackGenerator: any
@@ -14,8 +14,8 @@ initMSTG();  // Set up MediaStreamTrackGenerator for platforms which don't suppo
 
 class MediaFeeder {
   isLive!: boolean;
-  cam!: Camera;
-  stream!: Stream;
+  cam= signal<Camera>(new Camera);
+  stream = signal<Stream>(new Stream());
   video!: HTMLMediaElement;
   reporting!: ReportingComponent;
   hls: any = null;
@@ -56,8 +56,8 @@ class MediaFeeder {
    */
   setSource(cam: Camera, stream: Stream, webTransportAccessToken: Signal<string>, manifest: string = ''): void {
     this.webTransportAccessToken = webTransportAccessToken;
-    this.cam = cam;
-    this.stream = stream;
+    this.cam.set(cam);
+    this.stream.set(stream);
     this.recording = manifest !== '';
     this.recordingUri = stream.recording.uri;
 
@@ -76,19 +76,19 @@ class MediaFeeder {
    */
   public startVideo(webTransportAccessToken: Signal<string>): void {
     if (!this.isLive) {
-      if (this.cam !== undefined) {
+      if (this.cam() !== undefined) {
         if (Hls.isSupported()) {
           this.hls = new Hls();
-          this.hls.loadSource(this.recording ? this.recordingUri : this.stream.uri);
+          this.hls.loadSource(this.recording ? this.recordingUri : this.stream().uri);
           this.hls.attachMedia(this.video);
         } else if (this.video.canPlayType('application/vnd.apple.mpegurl')) {
-          this.video.src = this.stream.uri;
+          this.video.src = this.stream().uri;
         }
       }
     } else {
       this.resetTimout();
       let getUrl = window.location;
-      let url = this.stream.uri;
+      let url = this.stream().uri;
 
       if (!this.useWebTransport) {
         url = getUrl.protocol === 'https:'
@@ -97,17 +97,17 @@ class MediaFeeder {
           :  // Dev mode)
           url = 'ws://' + getUrl.hostname + ':8080' + url;
       } else {
-        if (!this.stream.uri.startsWith("https")) {
+        if (!this.stream().uri.startsWith("https")) {
           url = 'https://' + getUrl.hostname + ':8089' + url;
         }
       }
 
       const videoTrack = new MediaStreamTrackGenerator({kind: 'video'});
       const videoWriteable: WritableStream = videoTrack.writable;
-      let audio_sample_rate = parseInt(this.stream.audio_sample_rate);
+      let audio_sample_rate = parseInt(this.stream().audio_sample_rate);
       if (audio_sample_rate < 1000)
         audio_sample_rate *= 1000;
-      this.audioStream = this.stream.audio ? new AudioStream(audio_sample_rate) : undefined;
+      this.audioStream = this.stream().audio ? new AudioStream(audio_sample_rate) : undefined;
 
       if (this.audioStream) {
         // If selecting a cam immediately after another, keep the gain and muting status from before
@@ -159,7 +159,7 @@ class MediaFeeder {
         const h264HwDecode = NavComponent.getCookie("hardwareDecoding");  // Get H264 hardware decoding user preference
         console.log("video url: " + url + " accessToken: " + accessToken);
         this.videoWorker.postMessage({url: url + accessToken, h264HardwareDecoding: h264HwDecode, certBase64: NavComponent.getCookie("certBase64")})
-        if (this.stream.audio) {
+        if (this.stream().audio) {
           // Create a new audio feeder web worker
           this.audioWorker = new Worker(new URL('./audio-feeder.worker', import.meta.url));
           if (audioWriteableStream) {
@@ -265,27 +265,27 @@ class MediaFeeder {
   }
 
   get hasCam(): boolean {
-    return this.cam !== null && this.cam !== undefined;
+    return this.cam() !== null && this.cam() !== undefined;
   }
 
   get hasStream(): boolean {
-    return this.stream !== null && this.stream !== undefined;
+    return this.stream() !== null && this.stream() !== undefined;
   }
 
   get backchannelAudioSupported(): boolean {
-    return this.hasCam && this.cam.backchannelAudioSupported;
+    return this.hasCam && this.cam().backchannelAudioSupported;
   }
 
   get camName(): string {
-    return this.hasCam ? this.cam.name : 'NO CAMERA!!';
+    return this.hasCam ? this.cam().name : 'NO CAMERA!!';
   }
 
   get streamDescr(): string {
-    return this.hasStream ? this.stream.descr : "NO STREAM!!";
+    return this.hasStream ? this.stream().descr : "NO STREAM!!";
   }
 
   get camera(): Camera {
-    return this.cam;
+    return this.cam();
   }
 
   get noAudio(): boolean {

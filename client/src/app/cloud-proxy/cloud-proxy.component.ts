@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
+import {Component, OnDestroy, OnInit, Signal, viewChild, signal, inject} from '@angular/core';
 import {CloudProxyService, IsMQConnected} from './cloud-proxy.service';
 import {ReportingComponent} from '../reporting/reporting.component';
 import {UtilsService} from '../shared/utils.service';
@@ -12,21 +12,22 @@ import {SharedAngularMaterialModule} from "../shared/shared-angular-material/sha
     selector: 'app-cloud-proxy',
     templateUrl: './cloud-proxy.component.html',
     styleUrls: ['./cloud-proxy.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class CloudProxyComponent implements OnInit, OnDestroy {
-  cps: boolean = true;
-  cbEnabled: boolean = true;
-  isGuest: boolean = true;
+  cps = signal<boolean>(true);
+  cbEnabled = signal<boolean>(true);
+  isGuest = signal<boolean>(true);
   client!: Client;
   reporting: Signal<ReportingComponent> = viewChild.required(ReportingComponent);
   private nvrloginstatusSubscription!: StompSubscription;
+  private cpService = inject(CloudProxyService);
+  protected utils = inject(UtilsService);
 
-  constructor(private cpService: CloudProxyService, private utils: UtilsService) {
-    cpService.getStatus().subscribe({
+  constructor() {
+    this.cpService.getStatus().subscribe({
       next: (status: boolean) => {
-        this.cps = status;
+        this.cps.set(status);
         this.utils.cloudProxyRunning = status;
       },
       error: reason => {
@@ -36,38 +37,38 @@ export class CloudProxyComponent implements OnInit, OnDestroy {
   }
 
   stop(): void {
-    this.cbEnabled = false;
+    this.cbEnabled.set(false);
     this.cpService.stop().subscribe({
       complete: () => {
-        this.cps = this.utils.cloudProxyRunning = false;
-        this.cbEnabled = true;
+        this.cps.set(this.utils.cloudProxyRunning = false);
+        this.cbEnabled.set(true);
       },
       error: (reason) => {
         this.reporting().errorMessage = reason;
-        this.cbEnabled = true;
+        this.cbEnabled.set(true);
       }
     });
   }
 
   start(): void {
-    this.cbEnabled = false;
+    this.cbEnabled.set(false);
     this.cpService.start().subscribe({
       complete: () => {
-          this.cbEnabled = true;
+          this.cbEnabled.set(true);
           this.cpService.isTransportActive().subscribe((status: IsMQConnected) => {
             this.utils.activeMQTransportActive = status.transportActive;
-            this.cps = this.utils.cloudProxyRunning = true;
+            this.cps.set(this.utils.cloudProxyRunning = true);
           });
         },
       error: (reason) => {
         this.reporting().errorMessage = reason;
-        this.cbEnabled = true;
+        this.cbEnabled.set(true);
       }
     });
   }
 
   ngOnInit(): void {
-    this.isGuest = this.utils.isGuestAccount;
+    this.isGuest.set(this.utils.isGuestAccount);
     let serverUrl: string = (window.location.protocol == 'http:' ? 'ws://' : 'wss://') + window.location.host + '/stomp';
     this.client = new Client({
       brokerURL: serverUrl,
@@ -91,7 +92,7 @@ export class CloudProxyComponent implements OnInit, OnDestroy {
               default:
                 this.reporting().errorMessage = new HttpErrorResponse({error: "Unknown message from server"});
             }
-            if (msgObj.message === 'logoff' && this.isGuest) {
+            if (msgObj.message === 'logoff' && this.isGuest()) {
               window.location.href = 'logout';
               console.log(message.body);
             }
@@ -109,7 +110,7 @@ export class CloudProxyComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.nvrloginstatusSubscription.unsubscribe();
+    this.nvrloginstatusSubscription?.unsubscribe();
   }
 
   protected readonly UtilsService = UtilsService;

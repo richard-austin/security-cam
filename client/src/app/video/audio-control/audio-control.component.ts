@@ -30,7 +30,6 @@ import {MatFormField, MatLabel, MatOption, MatSelect, MatSelectChange} from "@an
     MatLabel,
   ],
   templateUrl: './audio-control.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './audio-control.component.scss'
 })
 class AudioControlComponent implements OnInit, AfterViewInit {

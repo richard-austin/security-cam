@@ -6,8 +6,7 @@ import {
   OnInit,
   Signal,
   viewChild,
-  ChangeDetectionStrategy,
-  isDevMode
+  isDevMode, signal, WritableSignal
 } from '@angular/core';
 import {CameraService, cameraType} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
@@ -27,7 +26,6 @@ import {MatCheckbox} from "@angular/material/checkbox";
   selector: 'app-nav',
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 class NavComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -41,8 +39,11 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
   confirmLogout: boolean = false;
   pingHandle!: Subscription;
   timerHandle!: Subscription;
-  temperature!: number;
-  noTemperature: boolean = true;
+  temperature = signal<number>(0);
+  noTemperature = signal<boolean>(true);
+  idle = signal<number>(0);
+  remainingSecs = signal<number>(0);
+
   tempAlertClass!: string;
   idleTimeoutDialogRef!: MatDialogRef<IdleTimeoutModalComponent>;
   private idleTimeoutActive: boolean = true;
@@ -167,22 +168,22 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
           let idx2: number = temperature.lastIndexOf('\'');
           if (idx1 !== -1 && idx2 !== -1) {
             let strTemp: string = temperature.substr(idx1 + 1, idx2 - idx1);
-            this.temperature = parseFloat(strTemp);
-            this.noTemperature = false;
-            if (this.temperature < 50) {
+            this.temperature.set(parseFloat(strTemp));
+            this.noTemperature.set(false);
+            if (this.temperature() < 50) {
               this.tempAlertClass = 'success';
-            } else if (this.temperature < 70) {
+            } else if (this.temperature() < 70) {
               this.tempAlertClass = 'warning';
             } else {
               this.tempAlertClass = 'danger';
             }
           } else {
-            this.noTemperature = false;
+            this.noTemperature.set(false);
           }
         }
         ,
         error: () => {
-          this.noTemperature = true;
+          this.noTemperature.set(true);
           this.tempAlertClass = 'alert-danger';
         }
       });
@@ -224,18 +225,22 @@ class NavComponent implements OnInit, AfterViewInit, OnDestroy {
     window.location.href = '#/getactiveipaddresses';
   }
 
-  openIdleTimeoutDialog(idle: number, timeout: number, count: number): void {
+  openIdleTimeoutDialog(idle: WritableSignal<number>, timeout: WritableSignal<number>, count: number): void {
     let data: any = {};
-    let remainingSecs: number = timeout - count;
-    if (remainingSecs === timeout - 1) {
+    let remainingSecs: number = timeout() - count;
+
+    this.idle.set(idle());
+    this.remainingSecs.set(remainingSecs);
+
+    if (remainingSecs === timeout() - 1) {
       this.idleTimeoutDialogRef = this.dialog.open(IdleTimeoutModalComponent, {
         //  width: '450px',
-        data: {idle: idle, remainingSecs: remainingSecs}
+        data: {idle: this.idle, remainingSecs: this.remainingSecs}
       });
     } else {
       data = this.idleTimeoutDialogRef.componentInstance.data;
-      data.idle = idle;
-      data.remainingSecs = remainingSecs;
+      data.idle = this.idle;
+      data.remainingSecs = this.remainingSecs;
     }
   }
 

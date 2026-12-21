@@ -1,4 +1,4 @@
-import {Component, input, InputSignal, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {Component, inject, input, InputSignal, OnInit, signal} from '@angular/core';
 import {Camera} from 'src/app/cameras/Camera';
 import {ReportingComponent} from 'src/app/reporting/reporting.component';
 import {UtilsService} from 'src/app/shared/utils.service';
@@ -17,7 +17,6 @@ export enum eMoveDirections {tiltUp, tiltDown, panLeft, panRight, zoomIn, zoomOu
     MatIcon,
     MatIconButton
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ptzbutton.component.scss']
 })
 export class PTZButtonComponent implements OnInit {
@@ -28,10 +27,12 @@ export class PTZButtonComponent implements OnInit {
   reporting: InputSignal<ReportingComponent> = input.required<ReportingComponent>();
   scale: InputSignal<number> = input<number>(2);
 
-  isGuest: boolean = true;
+  isGuest = signal<boolean>(true);
   mouseDown: boolean = false;
+  private ptz = inject(PTZService);
+  private  utils = inject(UtilsService);
 
-  constructor(private ptz: PTZService, private utils: UtilsService) {
+  constructor() {
   }
 
   move($event: MouseEvent | TouchEvent) {
@@ -73,7 +74,7 @@ export class PTZButtonComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.isGuest = this.utils.isGuestAccount;
+    this.isGuest.set(this.utils.isGuestAccount);
   }
 
   protected readonly UtilsService = UtilsService;

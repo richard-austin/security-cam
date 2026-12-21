@@ -513,9 +513,6 @@ class UtilsService {
         <h3>tslib v2.8.1</h3>
         <a href="https://www.npmjs.com/package/tslib" target="_blank">tslib</a>
         <hr>
-        <h3>zone.js v0.15.0</h3>
-        <a href="https://www.npmjs.com/package/zone.js?activeTab=readme" target="_blank">zone.js</a>
-        <hr>
         <h3>typescript v5.9.3</h3>
         <a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html" target="_blank">typescript</a>
         <hr>

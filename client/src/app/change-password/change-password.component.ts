@@ -10,7 +10,6 @@ import {SharedModule} from "../shared/shared.module";
   selector: 'app-change-password2',
   templateUrl: './change-password.component.html',
   styleUrls: ['./change-password.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class ChangePasswordComponent implements OnInit {

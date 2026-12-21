@@ -2,9 +2,9 @@
   <mat-card class="mat-elevation-z8" xmlns="http://www.w3.org/1999/html">
     <mat-card-title>Guest Account</mat-card-title>
     <mat-card-content>
-      <form (ngSubmit)="$event.preventDefault(); formSubmitted()" [formGroup]="setupGuestAccountForm">
+      <form (ngSubmit)="$event.preventDefault(); formSubmitted()" [formGroup]="setupGuestAccountForm()">
         <div>
-          <mat-checkbox [color]="'primary'" [checked]="setupGuestAccountForm.controls['enabled'].value"
+          <mat-checkbox [color]="'primary'" [checked]="setupGuestAccountForm().controls['enabled'].value"
             (change)="setEnabled($event)"
             matTooltip="If checked, the guest account will be enabled. When enabled for the first time, a password must be entered and confirmed."
             [matTooltipShowDelay]="UtilsService.toolTipDelay"

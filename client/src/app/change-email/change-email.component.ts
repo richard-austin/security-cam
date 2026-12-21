@@ -11,7 +11,6 @@ import {SharedAngularMaterialModule} from "../shared/shared-angular-material/sha
   selector: 'app-change-email',
   templateUrl: './change-email.component.html',
   styleUrls: ['./change-email.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class ChangeEmailComponent implements OnInit, AfterViewInit {
