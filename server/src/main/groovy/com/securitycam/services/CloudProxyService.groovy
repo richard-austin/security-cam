@@ -11,14 +11,16 @@ import org.springframework.stereotype.Service
 
 @Service
 class CloudProxyService {
-    @Autowired
     LogService logService
-
-    @Autowired
     Config config
+    SimpMessagingTemplate brokerMessagingTemplate
 
     @Autowired
-    SimpMessagingTemplate brokerMessagingTemplate
+    CloudProxyService(LogService logService, Config config, SimpMessagingTemplate brokerMessagingTemplate) {
+        this.logService = logService
+        this.config = config
+        this.brokerMessagingTemplate = brokerMessagingTemplate
+    }
 
     CloudAMQProxy cloudProxy = null
 

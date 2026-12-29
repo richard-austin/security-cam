@@ -83,7 +83,7 @@ class PullPointHandlerContainer implements PullMessagesCallbacks {
         try {
             _pullPointSub = new PullPointSubscriptionHandler(device, this)
             _pullPointSub.createPullPointSubscription(topic)
-            _pullPointSub.subcribe()
+            _pullPointSub.subscribe()
         }
         catch(Exception e) {
             logService.cam.error(e.getClass().getName() + " " + e.getMessage())
@@ -98,7 +98,7 @@ class PullPointHandlerContainer implements PullMessagesCallbacks {
         if(timer == null) { // Start
             timer = new Timer()
             timer.schedule(new PullPointEventTimerTask(), recordingOverrun)
-            restfulInterfaceService.sendRequest("localhost:8086", "/", "{\"command\": \"start_recording\", \"camera_name\": \"$camKey\"}", true, recordingSvcTimout)
+            restfulInterfaceService.sendRequest("localhost:8086", "", "{\"command\": \"start_recording\", \"camera_name\": \"$camKey\"}", true, recordingSvcTimout)
         }
         else {  // Reset
             timer.cancel()
@@ -115,7 +115,7 @@ class PullPointHandlerContainer implements PullMessagesCallbacks {
             timer.cancel()
             timer.purge()
             timer = null
-            restfulInterfaceService.sendRequest("localhost:8086", "/", "{\"command\": \"end_recording\", \"camera_name\": \"$camKey\"}\r\n", true, recordingSvcTimout)
+            restfulInterfaceService.sendRequest("localhost:8086", "", "{\"command\": \"stop_recording\", \"camera_name\": \"$camKey\"}\r\n", true, recordingSvcTimout)
             logService.cam.info("Pull point event triggered recording for $camKey complete")
         }
     }

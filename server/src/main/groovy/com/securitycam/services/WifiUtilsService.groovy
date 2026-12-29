@@ -22,16 +22,18 @@ import org.springframework.stereotype.Service
 
 @Service
 class WifiUtilsService {
-    @Autowired
     LogService logService
-    @Autowired
     UtilsService utilsService
-
-    @Autowired
     RestfulInterfaceService restfulInterfaceService
+    Config config
 
     @Autowired
-    Config config
+    WifiUtilsService(LogService logService, UtilsService utilsService, RestfulInterfaceService restfulInterfaceService, Config config) {
+        this.logService = logService
+        this.utilsService = utilsService
+        this.restfulInterfaceService = restfulInterfaceService
+        this.config = config
+    }
 
     static final ImmutableMap<EthernetStatusEnum, String> ethernetConnectionStatus =
             ImmutableMap.of(

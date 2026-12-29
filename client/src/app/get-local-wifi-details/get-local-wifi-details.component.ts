@@ -5,7 +5,8 @@ import {
   inject,
   OnInit,
   Signal,
-  viewChild
+  viewChild,
+  signal
 } from '@angular/core';
 import {ReportingComponent} from '../reporting/reporting.component';
 import {timer} from 'rxjs';
@@ -29,27 +30,26 @@ export class GetLocalWifiDetailsComponent implements OnInit, AfterViewChecked, O
   private wifiUtilsService: WifiUtilsService = inject(WifiUtilsService);
   private utils: UtilsService = inject(UtilsService);
 
-  wifiDetails!: WifiDetails[];
+  wifiDetails = signal<WifiDetails[]>([]);
   displayedColumns: string[] = ["InUse", "Ssid", "Rate", "Signal", "Channel", "Security", "Mode", "Bssid"];
   subscription!: Subscription;
   private wifiEnabled: boolean = true;
-  loading: boolean = false;
+  loading = signal<boolean>(false);
 
   constructor() {
   }
 
   getLocalWifiDetails(): void {
-    this.loading = true;
+    this.loading.set(true);
     this.wifiUtilsService.getLocalWifiDetails().subscribe({
       next: (result) => {
-        this.wifiDetails = result;
-        this.wifiDetails = this.wifiDetails.sort((dets1, dets2) => {
-          this.loading = false;
+        this.wifiDetails.set(result.sort((dets1, dets2) => {
+          this.loading.set(false);
           return dets1.in_use ? -1 : parseInt(dets1.signal) < parseInt(dets2.signal) ? 1 : -1;
-        })
+        }));
       },
       error: reason => {
-        this.loading = false;
+        this.loading.set(false);
         this.reporting().errorMessage = reason;
       }
     });

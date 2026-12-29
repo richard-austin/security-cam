@@ -17,13 +17,16 @@ import java.nio.file.Paths
 
 @Service
 class MotionService {
-    @Autowired
     LogService logService
-    @Autowired
     UtilsService utilsService
+    Config config
 
     @Autowired
-    Config config
+    MotionService(LogService logService, UtilsService utilsService, Config config) {
+        this.logService = logService
+        this.utilsService = utilsService
+        this.config = config
+    }
 
      /**
      * Get the names of the motion event files

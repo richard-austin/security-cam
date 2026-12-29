@@ -1,10 +1,10 @@
-import {Injectable} from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpHeaders } from "@angular/common/http";
+import {Injectable, Signal, signal, WritableSignal} from '@angular/core';
+import {HttpClient, HttpErrorResponse, HttpHeaders} from "@angular/common/http";
 import {BaseUrl} from "./BaseUrl/BaseUrl";
 import {firstValueFrom, Observable, Subject, throwError} from "rxjs";
 import {catchError, tap} from "rxjs/operators";
 import {CameraParams, Camera} from "../cameras/Camera";
-import {environment} from "../../environments/environment";
+import {environment} from "src/environments/environment";
 import {cameraType} from '../cameras/camera.service';
 import {IMessage} from "@stomp/stompjs";
 
@@ -103,15 +103,17 @@ export class UtilsService {
       'Content-Type': 'text/plain',
       'Authorization': 'my-auth-token'
     }),
-    responseType: 'texty'
+    observe: 'response' as const
   };
   private _messaging: Subject<any> = new Subject<any>();
   private _isGuestAccount: boolean = true;
   speakActive: boolean = true;
-  private _activeMQTransportActive: boolean = false;
-  private _cloudProxyRunning: boolean = false;
+  private _activeMQTransportActive = signal<boolean>(false);
+  private _cloudProxyRunning = signal<boolean>(false);
   adHocDevices!: Array<Device>;
   public static readonly toolTipDelay = 1000;
+  _useWebTransport: boolean = false;
+  private webTransportAccessToken: WritableSignal<string> = signal("");
   constructor(private http: HttpClient, private _baseUrl: BaseUrl) {
     // Initialise the speakActive state
     this.audioInUse().subscribe();
@@ -128,6 +130,33 @@ export class UtilsService {
   getVersion(): Observable<Version> {
     return this.http.post<Version>(this._baseUrl.getLink("utils", "getVersion"), '', this.httpJSONOptions).pipe(
       tap(),
+      catchError((err: HttpErrorResponse) => throwError(() => err))
+    );
+  }
+
+  getCertHashBase64(): Observable<string> {
+    return this.http.post(this._baseUrl.getLink("utils", "getCertHash"), '', {responseType: 'text'}).pipe(
+      catchError((err: HttpErrorResponse) => throwError(() => err))
+    );
+  }
+
+  /**
+   * getWebTransportAccessToken: Gets the values pushed every 10 seconds through the stomp WebSocket
+   */
+  // @ts-ignore
+  getWebTransportAccessToken(): signal<string> {
+    return this.webTransportAccessToken;
+  }
+
+  /**
+   * getCurrentWebTransportAccessToken: Gets the current WebTransport access token at client startup so it is immediately available
+   *                                     rather than waiting for the first value pushed through the stomp WebSocket
+   */
+  getCurrentWebTransportAccessToken(): Observable<string> {
+    return this.http.post(this._baseUrl.getLink("utils", "getWebTransportAccessToken"), '', {responseType: 'text'}).pipe(
+      tap(token => {
+        this.webTransportAccessToken.set(token);
+      }),
       catchError((err: HttpErrorResponse) => throwError(() => err))
     );
   }
@@ -298,22 +327,27 @@ export class UtilsService {
     else
       strMsg = message.body;
     let status: { transportActive: boolean } = JSON.parse(strMsg)
-    this._activeMQTransportActive = status.transportActive;
+    this._activeMQTransportActive.set(status.transportActive);
   }
 
-  get activeMQTransportActive(): boolean {
+  setWebTransportAuthToken(message: IMessage) {
+    const msgObj: any = JSON.parse(message.body);
+    this.webTransportAccessToken.set(msgObj.value);
+  }
+
+  get activeMQTransportActive(): Signal<boolean> {
     return this._activeMQTransportActive
   }
 
   set activeMQTransportActive(value: boolean) {
-    this._activeMQTransportActive = value;
+    this._activeMQTransportActive.set(value);
   }
-  get cloudProxyRunning(): boolean {
+  get cloudProxyRunning(): Signal<boolean> {
     return this._cloudProxyRunning;
   }
 
   set cloudProxyRunning(value: boolean) {
-    this._cloudProxyRunning = value;
+    this._cloudProxyRunning.set(value);
   }
 
   getUserAuthorities(): Observable<{ authority: string }[]> {
@@ -355,4 +389,13 @@ export class UtilsService {
       })
     );
   }
+
+  useWebTransport(): boolean {
+    return this._useWebTransport;
+  }
+
+  setUseWebTransport(useWebTransport: boolean) {
+    this._useWebTransport = useWebTransport;
+  }
+
 }

@@ -1,12 +1,14 @@
+import {signal, WritableSignal} from "@angular/core";
+
 export class UserIdleConfig {
   /**
    * Idle value in seconds.
    */
-  idle?: number;
+  idle: WritableSignal<number> = signal(600);
   /**
    * Timeout value in seconds.
    */
-  timeout?: number;
+  timeout: WritableSignal<number> = signal(60);
   /**
    * Ping value in seconds.
    */

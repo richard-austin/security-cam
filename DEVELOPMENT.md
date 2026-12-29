@@ -3,16 +3,15 @@ Pre built .deb files for deployment on a Raspberry pi 4 are available in the Rel
 The requirements to build the project yourself are detailed below: -
 #### Platform for Development
 * Ubuntu 26.04 (Resolute Raccoon), or Debian with dpkg version 1.22.06 or later version.
-* Open JDK version 21
-* git 2.43.0 or later version.
+* Open JDK version 25
+* git 2.53.0 or later version.
 
 #### The project uses the following SDK's/package managers:-
-* go version go1.20.1
-* Angular CLI: 18.2.3 or greater
-* Node: 22.18.0
-* Package Manager: npm 10.9.3
-* openjdk version "21.0.5" 2024-01-16
-* Gradle 8.11.1 
+* Angular CLI: 22.3.0 or greater
+* Node: 25.6.0
+* Package Manager: npm 11.14.1
+* openjdk version "25.0.5.1" 2026-11-17
+* Gradle 9.9.1
 * Python 3.12.3
 
 *To perform a Gradle build, only openjdk and git need to be installed as the
@@ -27,11 +26,54 @@ Using other versions may cause build issues in some cases.
 ### Set up build environment
 The project should build on most linux machines with a bash shell, dpkg, openjdk 21 and git installed. 
 
-*openjdk 21 must be installed on the build machine.*
+*openjdk 25 must be installed on the build machine.*
 ```
 git clone git@github.com:richard-austin/security-cam.git
 cd security-cam
 ```
+* Ensure that the directories /var/security-cam and /etc/security-cam exist and are owned by the user running the application.
+* Copy the script processmotionrecordings.sh from security-cam/xtrn-scripts-and-config to /etc/security-cam.
+* Create the keys for config file password encryption (see below).
+```bash
+cd /etc/security-cam/
+# Generate private key
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_keygen_pubexp:65537 | openssl pkcs8 -topk8 -nocrypt -outform der > /etc/security-cam/id_rsa
+# Generate the public key from the private key
+openssl pkey -pubout -inform der -outform der -in /etc/security-cam/id_rsa -out /etc/security-cam/id_rsa.pub
+```
+To enable using WebTransport streams in development, create certificate and key files, and certHashBase64.txt.
+* Copy the file generatesCertsForDev.sh from security-cam/xtrn-scripts-and-config to your home directory, ensure it is 
+set as executable, and run it.
+```bash
+# Create the certificates and certHashBase64.txt files to enable using WebTransport streams in development
+./generatesCertsForDev.sh
+```
+
+The certHashBase64 file is read by the browser in development mode and verifies
+the self-signed certificate as safe to use.
+
+[The development certificate, in line with the requirements for WebTransport, has a validity period of just 10 days.
+When the certificate has expired you will need to re-run the generatesCertsForDev.sh script again.
+
+]()NOTE: In a production set up, a proper trusted certificate must be used.
+
+### Run in development mode
+
+In one bash terminal
+
+```bash
+./gradlew server:bootRun
+```
+
+And in a second terminal
+```bash
+./gradlew client:bootRun
+```
+Connect a browser to localhost:4200 to run the application.
+
+To use the WebTransport live streams in development mode, a bash64 certificate hash must be passed to the browser.
+
+
 ### Build for deployment to Raspberry pi
 
 ```
@@ -85,8 +127,135 @@ sudo apt install ./<i>deb_file_name</i>.deb
         ```
         sudo systemctl restart nginx
         ```
+## Using trusted certificates (live deployment)
+If you are using a trusted certificate, you will be able to use WebTransport if you carry out some patches to the default
+configuration set up. You will need to set nginx and the WebTransport configuration files to use the trusted certificate.
+
+This example is for LetsEncrypt certs. You will need to put the following files (edited for your domain name and cert provider) 
+in the home directory of the raspberry pi, then run the script file as root after any installation from the deb file. 
+
+### application.properties
+```properties
+spring.application.name=server
+spring.jpa.properties.hibernate.globally_quoted_identifiers=false
+
+# spring.datasource.url=jdbc:h2:mem:registration_02;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+spring.datasource.url= jdbc:h2:/var/security-cam/db/prodDb;LOCK_TIMEOUT=10000;DB_CLOSE_ON_EXIT=FALSE
+spring.datasource.username=sa
+spring.datasource.password=
+################### Hibernate Configuration ##########################
+spring.jpa.show-sql=false
+spring.jpa.hibernate.ddl-auto=update
+
+spring-security.enabled=true
+
+# spring.autoconfigure.exclude[0]=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+# spring.autoconfigure.exclude[1]=org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
+
+app.camerasHomeDirectory=/var/security-cam
+app.appHomeDirectory=/etc/security-cam
+app.recordingsHomeDirectory=/var/security-cam
+app.myipFileLocation=/var/security-cam/myip
+app.logFileName=/var/log/security-cam/security-cam.log
+app.logLevel=INFO
+
+app.motion.configDir=/var/security-cam/motion/conf.d
+app.motion.maskFileDir=/var/security-cam/motion
+app.motion.recordingDir=/var/security-cam
+
+app.camAdminHostPort=8446
+
+cloudproxy.enabled=false
+cloudproxy.productKeyPath= /etc/security-cam/prodKey
+cloudproxy.cloudActiveMQUrl= ssl://ip.of.activemq.for.cloud.if.used.otherwise.localhost:61617?socket.verifyHostName=false
+cloudproxy.activeMQInitQueue= INIT
+cloudproxy.webServerForCloudProxyHost= localhost
+cloudproxy.webServerForCloudProxyPort= 443
+cloudproxy.logFileName=/var/log/security-cam/cloud-proxy.log
+cloudproxy.logLevel= INFO
+
+mail.smtp.configFile= /var/security-cam/smtp.json
+
+nvrwebserver.port=443
+
+webtransport4j.ssl.key.path=/var/security-cam/privkey.pem
+webtransport4j.ssl.cert.path=/var/security-cam/fullchain.pem
+webtransport4j.ssl.hot_reload.enabled=true
+webtransport4j.ssl.hot_reload.interval_secs=5
+webtransport4j.server.port=8089
+webtransport4j.allowed-origins=yourdomain.com
+
+spring.main.banner-mode=log
+spring.web.error.include-stacktrace=always
+
+```
+
+### http3-localhost.conf
+```conf
+server {
+    # TCP (HTTP/1.1 & HTTP/2) + UDP (HTTP/3) on 443
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+
+    listen 443 quic reuseport;
+    listen [::]:443 quic reuseport;
+
+    server_name myapp.test localhost;
+
+    ssl_certificate /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
+    ssl_session_cache shared:SSL:1m;
+    ssl_session_timeout 5m;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    # Advertise HTTP/3 on port 443 to browsers
+    add_header Alt-Svc 'h3=":443"; ma=86400' always;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+    }
+}
+
+# Redirect all HTTP traffic to HTTPS
+server {
+    listen 80;
+    listen [::]:80;
+    server_name yourdomain.com https://yourdomain.com;
+
+    return 301 https://$host$request_uri;
+}
+
+```
+
+This is the script file to run, it requires that application.properties and http3-localhost.conf are beside it in the
+home directory of the raspberry pi.  Ensure it is executable and run it as root after any installation or reinstallation.  
+
+### configureCertsAfterInstall.sh
+```bash
+#!/bin/bash
+
+cp application.properties /var/lib/tomcat11/webapps/ROOT/WEB-INF/classes/
+chown tomcat:tomcat /var/lib/tomcat11/webapps/ROOT/WEB-INF/classes/application.properties
+
+cp http3-localhost.conf /etc/nginx/conf.d/
+chown root:root /etc/nginx/conf.d/http3-localhost.conf
+
+```
+
 ## Java ONVIF (Open Network Video Interface Forum)
-* Onvif modules
+* ONVIF modules
 
   There are two modules in the security project which provide the onvif functionality (camera discovery and PTZ functions).
   These are onvif-ws-client and onvif-java. They are not separate programs but together form a dependency of the server module.

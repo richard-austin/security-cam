@@ -7,16 +7,19 @@ import {
   Signal,
   signal,
   TrackByFunction,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy, WritableSignal, computed
 } from '@angular/core';
 import {SharedAngularMaterialModule} from "../shared/shared-angular-material/shared-angular-material.module";
 import {UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators} from "@angular/forms";
-import {BehaviorSubject} from "rxjs";
+import {BehaviorSubject, of} from "rxjs";
 import {Device, UtilsService} from "../shared/utils.service";
 import {HttpErrorResponse} from "@angular/common/http";
 import {ReportingComponent} from "../reporting/reporting.component";
 import {SharedModule} from '../shared/shared.module';
 import {RowDeleteConfirmComponent} from "../config-setup/row-delete-confirm/row-delete-confirm.component";
+import {toSignal} from "@angular/core/rxjs-interop";
+import {catchError} from "rxjs/operators";
 
 declare let objectHash: (obj: Object) => string;
 
@@ -29,7 +32,7 @@ declare let objectHash: (obj: Object) => string;
 export class AdHocHostingConfigComponent implements OnInit, AfterViewChecked, OnDestroy {
   columns: string[] = ['delete', 'devicename', 'ipaddress', 'ipport'];
   footerColumns = ['buttons'];
-  devices!: Device[];
+  devices = signal<Device[]>([]);
   isGuest: boolean = true;
   updating: boolean = false;
   confirmSave: boolean = false;
@@ -38,27 +41,24 @@ export class AdHocHostingConfigComponent implements OnInit, AfterViewChecked, On
   savedDataHash: string = "";
 
   tableForms!: UntypedFormArray
-  showDeviceDeleteConfirm: number = -1;
+  showDeviceDeleteConfirm = signal<number>(-1);
   reporting: Signal<ReportingComponent> = viewChild.required('errorReporting');
   animationEnter = signal('enter-animation');
   animationLeave = signal('leaving-animation');
   scrollableContent = viewChild<ElementRef<HTMLDivElement>>('scrollableContent');
   private utils = inject(UtilsService);
 
-  downloading: boolean = true;
-
   constructor() {
-    this.devices = [];
   }
 
-  protected trackBy: TrackByFunction<Device> = (index: number, dev: Device) =>  dev.id;
+  protected trackBy: TrackByFunction<Device> = (index: number, dev: Device) => dev.id;
 
   dataHasChanged(): boolean {
-    return this.devices && objectHash(this.devices) !== this.savedDataHash;
+    return this.devices() && objectHash(this.devices()) !== this.savedDataHash;
   }
 
   getControl(index: number, fieldName: string): UntypedFormControl {
-    if(this.tableForms) {
+    if (this.tableForms) {
       return this.tableForms.at(index).get(fieldName) as UntypedFormControl;
     }
     return new UntypedFormControl(null, [Validators.required]);
@@ -72,7 +72,7 @@ export class AdHocHostingConfigComponent implements OnInit, AfterViewChecked, On
   }
 
   updateDevice(index: number, field: string, value: any) {
-    Array.from(this.devices).forEach((dev: Device, i) => {
+    Array.from(this.devices()).forEach((dev: Device, i) => {
       if (i === index) { // @ts-ignore
         dev[field] = value;
       }
@@ -84,13 +84,13 @@ export class AdHocHostingConfigComponent implements OnInit, AfterViewChecked, On
   }
 
   setUpTableFormControls() {
-    let list = new BehaviorSubject<Device[]>(this.devices);
-    let formGroups  = list.value.map((device: Device) => {
+    let list = new BehaviorSubject<Device[]>(this.devices());
+    let formGroups = list.value.map((device: Device) => {
       return new UntypedFormGroup({
         name: new UntypedFormControl({
           value: device.name,
           disabled: false
-        },[Validators.required, Validators.maxLength(25)]),
+        }, [Validators.required, Validators.maxLength(25)]),
         ipAddress: new UntypedFormControl({
           value: device.ipAddress,
           disabled: false
@@ -109,79 +109,77 @@ export class AdHocHostingConfigComponent implements OnInit, AfterViewChecked, On
   }
 
   deleteDevice(i: number) {
-    if(i >= 0 && i < this.tableForms.length) {
-      const devices = structuredClone(this.devices);
+    if (i >= 0 && i < this.tableForms.length) {
+      const devices = structuredClone(this.devices());
       devices.splice(i, 1);
       // Renumber the indices
       devices.forEach((device: Device, index: number) => {
         device.id = index;
       });
-      this.devices = [...devices];  // Needs to be a new array for the table to reflect the change
+      this.devices.set([...devices]);  // Needs to be a new array for the table to reflect the change
       this.setUpTableFormControls();
     } else {
-      console.log("delete index "+i+" is out of range")
+      console.log("delete index " + i + " is out of range")
     }
   }
 
   toggleDeviceDeleteConfirm(index: number) {
     // this.allOff();
-    this.showDeviceDeleteConfirm = this.showDeviceDeleteConfirm !== index ? index : -1;
+    this.showDeviceDeleteConfirm.set(this.showDeviceDeleteConfirm() !== index ? index : -1);
   }
 
-   getDeviceDeleteDisabledState(device: Device) {
+  getDeviceDeleteDisabledState(device: Device) {
     return false;
   }
 
   addDevice() {
     const dev = new Device();
-    dev.id = this.devices.length;
-    this.devices.push(dev);
-    this.devices = [...this.devices]; // Needs to be a new array for the table to reflect the change
+    dev.id = this.devices().length;
+    this.devices().push(dev);
+    this.devices.set([...this.devices()]); // Needs to be a new array for the table to reflect the change
     this.setUpTableFormControls();
   }
 
   commitConfig() {
-    this.utils.updateAdhocDeviceList(JSON.stringify(this.devices)).subscribe({
-        next: () => {
-          this.reporting().successMessage = "Update ad hoc device list Successful!";
-          this.updating = false;
-          // Update the saved data hash
-          this.savedDataHash = objectHash(this.devices);
-        },
-        error: reason => {
-          this.reporting().errorMessage = reason
-          this.updating = false;
-        }
-      });
+    this.utils.updateAdhocDeviceList(JSON.stringify(this.devices())).subscribe({
+      next: () => {
+        this.reporting().successMessage = "Update ad hoc device list Successful!";
+        this.updating = false;
+        // Update the saved data hash
+        this.savedDataHash = objectHash(this.devices());
+      },
+      error: reason => {
+        this.reporting().errorMessage = reason
+        this.updating = false;
+      }
+    });
   }
 
   ngOnInit(): void {
     this.isGuest = this.utils.isGuestAccount;
-   this.utils.loadAdHocDevices().subscribe(  {
+    this.utils.loadAdHocDevices().subscribe({
       next: (devices: Device[]) => {
         devices.forEach((device: Device, index: number) => {
           device.id = index;
         });
-        this.devices = devices;
+        this.devices.set(devices);
         this.setUpTableFormControls();
-        this.downloading = false;
         this.savedDataHash = objectHash(this.devices);
       },
       error: () => {
-        this.devices = new Array<Device>();
-        this.devices.push(new Device());
+        this.devices.set(new Array<Device>());
+        this.devices().push(new Device());
         this.setUpTableFormControls();
         this.reporting().errorMessage = new HttpErrorResponse({error: 'The configuration file is absent, empty or corrupt. Please set up the configuration for your ad hoc devices and save it.'});
-        this.downloading = false;
       }
     });
   }
 
   noCalls = 2;  // Just use setScrollableContentStyle the twice (the values will have settled by the second call)
-                        // prevent unnecessary continuous calls.
+  // prevent unnecessary continuous calls.
 
   ngAfterViewChecked() {
-    if(this.noCalls > 0) {
+    if (this.noCalls > 0) {
       --this.noCalls;
       const sc = this.scrollableContent() as ElementRef<HTMLElement>;
       this.utils.setScrollableContentStyle(sc.nativeElement, true);

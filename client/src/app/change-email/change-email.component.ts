@@ -1,4 +1,4 @@
-import {Component, OnInit, Signal, viewChild} from '@angular/core';
+import {Component, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {AbstractControl, UntypedFormControl, UntypedFormGroup, Validators} from '@angular/forms';
 import {ReportingComponent} from '../reporting/reporting.component';
 import {HttpErrorResponse} from '@angular/common/http';

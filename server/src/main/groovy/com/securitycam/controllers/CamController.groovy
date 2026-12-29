@@ -11,7 +11,6 @@ import com.securitycam.services.LogService
 import com.securitycam.validators.BadRequestResult
 import com.securitycam.validators.GeneralValidator
 import com.securitycam.validators.GetHostingAccessCommandValidator
-import jakarta.validation.Valid
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -24,14 +23,16 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/cam")
 class CamController {
-    @Autowired
     LogService logService
-
-    @Autowired
     CamService camService
+    CameraAdminPageHostingService cameraAdminPageHostingService
 
     @Autowired
-    CameraAdminPageHostingService cameraAdminPageHostingService
+    CamController(LogService logService, CamService camService, CameraAdminPageHostingService cameraAdminPageHostingService) {
+        this.logService = logService
+        this.camService = camService
+        this.cameraAdminPageHostingService = cameraAdminPageHostingService
+    }
 
     @Secured(['ROLE_CLIENT', 'ROLE_CLOUD', 'ROLE_GUEST'])
     @RequestMapping('/getCameras')

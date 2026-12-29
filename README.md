@@ -75,8 +75,13 @@ There could possibly be compatibility issues with some other camera types.
 * ssh to the Raspberry pi.
 * ```bash
   # Install with
-  sudo apt install ./security-cam_11.0.0_arm64.deb # (or whichever version you have built or downloaded from the release area)
+  sudo apt install ./security-cam_16.0.0_arm64.deb # (or whichever version you have built or downloaded from the release area)
   ```
+#### SSL Certificates
+The deb file installer creates a self-signed certificate for the NVR. This will trigger a warning on initial connection
+to the NVR. It will also not work with WebTransport or HTTP3, so you would have to uncheck the User WebTransport option in
+the General menu. 
+
 * See [SETTING-UP.md](SETTING-UP.md) for how to set up user account, wifi, cameras etc.
 
 ## Documentation 

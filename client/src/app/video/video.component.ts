@@ -1,10 +1,11 @@
 import {
   AfterViewInit,
   Component, effect, EffectRef,
-  ElementRef, input, InputSignal,
+  ElementRef, inject, input, InputSignal,
   OnDestroy,
   OnInit, Signal, signal, viewChild,
-  WritableSignal
+  WritableSignal,
+  computed
 } from '@angular/core';
 import {Camera, Stream} from '../cameras/Camera';
 import {UtilsService} from '../shared/utils.service';
@@ -18,17 +19,18 @@ import {SharedModule} from "../shared/shared.module";
 import {SharedAngularMaterialModule} from "../shared/shared-angular-material/shared-angular-material.module";
 import {FormsModule} from "@angular/forms";
 import AudioControlComponent from "./audio-control/audio-control.component";
-import {NavComponent} from "../nav/nav.component";
+import NavComponent from "../nav/nav.component";
 import {AudioSettings} from "./AudioSettings";
 
 @Component({
   selector: 'app-video',
   templateUrl: './video.component.html',
   styleUrls: ['./video.component.scss'],
-  imports: [SharedModule, SharedAngularMaterialModule, FormsModule, AudioControlComponent]
+  imports: [SharedModule, SharedAngularMaterialModule, FormsModule, AudioControlComponent, AudioControlComponent]
 })
 export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   videoEl: Signal<ElementRef<HTMLVideoElement>> = viewChild.required<ElementRef<HTMLVideoElement>>('video');
+  video = computed(() => this.videoEl().nativeElement);
   vcEL: Signal<ElementRef<HTMLDivElement>> = viewChild.required<ElementRef<HTMLDivElement>>('videoContainer');
   reporting: Signal<ReportingComponent> = viewChild.required(ReportingComponent);
   videoControlsEL: Signal<ElementRef<HTMLDivElement>> = viewChild.required<ElementRef<HTMLDivElement>>('videoControls');
@@ -36,29 +38,33 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   showAudioControls: WritableSignal<boolean> = signal(false);
   enterClass = signal('enter-animation');
   farewell = signal('leaving-animation')
+  protected utilsService: UtilsService = inject(UtilsService);
 
-  cam!: Camera;
-  stream!: Stream;
-  video!: HTMLVideoElement;
-  visible: boolean = false;
+  cam = signal<Camera>(new Camera());
+  stream = signal<Stream>(new Stream());
+  visible = signal<boolean>(false);
   mediaFeeder!: MediaFeeder;
   multi: boolean = false;
   audioBackchannel!: AudioBackchannel
   vt!: VideoTransformations;
-  currentTime: string = "";
-  totalTime: string = "";
+  currentTime = signal<string>("00:00:00");
+  totalTime = signal<string>("00:00:00");
   sizing!: VideoSizing;
 
   ctrlKeyDown = false;
   camKey: string = "";
-  er: EffectRef;
-  constructor(public utilsService: UtilsService) {
-    this.mediaFeeder = new MediaFeeder();
-    this.er = effect(() => {
-      if(this.isLive()) {
-        document.addEventListener('click', this.clickHandler);
-      }
-    });
+  er!: EffectRef;
+  constructor() {
+    // afterNextRender({
+    //   write: () => {
+        this.mediaFeeder = new MediaFeeder();
+        this.er = effect(() => {
+          if(this.isLive()) {
+            document.addEventListener('click', this.clickHandler);
+          }
+        });
+     //  }
+     // })
   }
 
   /**
@@ -73,26 +79,26 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.audioBackchannel.stopAudioOut().then(r => {
     }); // Ensure two way audio is off when switching streams
     this.mediaFeeder.stop();
-    this.stream = stream;
-    this.mediaFeeder.setSource(cam, stream, manifest)
+    this.stream.set(stream);
+    this.mediaFeeder.setSource(cam, stream, this.utilsService.getWebTransportAccessToken(), manifest)
     if (cam.backchannelAudioSupported) {
       this.audioBackchannel.getMediaDevices();
     }
   }
 
   setFullScreen() {
-    if (this.video) {
-      if (this.video.requestFullscreen)
-        this.video.requestFullscreen().then(() => {
+    if (this.video()) {
+      if (this.video().requestFullscreen)
+        this.video().requestFullscreen().then(() => {
         });
       // @ts-ignore
-      else if (this.video.webkitRequestFullscreen)
+      else if (this.video().webkitRequestFullscreen)
         // @ts-ignore
-        this.video.webkitRequestFullscreen();
+        this.video().webkitRequestFullscreen();
       // @ts-ignore
-      else if (this.video.msRequestFullScreen)
+      else if (this.video().msRequestFullScreen)
         // @ts-ignore
-        this.video.msRequestFullScreen();
+        this.video().msRequestFullScreen();
     }
     this.vt.reset();
   }
@@ -100,7 +106,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   toggleMuteAudio() {
     if (this.mediaFeeder) {
       this.mediaFeeder.mute(!this.mediaFeeder.isMuted);
-      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, this.mediaFeeder.getAudioLatencyControl());
+      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, this.mediaFeeder.getMaxAudioBufferSize());
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
@@ -108,7 +114,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   mute(mute: boolean = true): void {
     if (this.mediaFeeder) {
       this.mediaFeeder.mute(mute);
-      const settings = new AudioSettings(this.mediaFeeder.volume, mute, this.mediaFeeder.getAudioLatencyControl());
+      const settings = new AudioSettings(this.mediaFeeder.volume, mute, this.mediaFeeder.getMaxAudioBufferSize());
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
@@ -116,15 +122,15 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   setVolume(volume: number) {
     if (this.mediaFeeder) {
       this.mediaFeeder.gain = volume;
-      const settings = new AudioSettings(volume, this.mediaFeeder.isMuted, this.mediaFeeder.getAudioLatencyControl());
+      const settings = new AudioSettings(volume, this.mediaFeeder.isMuted, this.mediaFeeder.getMaxAudioBufferSize() );
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
 
-  audioLatencyLimiting(audioLatencyLimiting: boolean) {
+  audioBufferMaxSize(value: number) {
     if (this.mediaFeeder) {
-      this.mediaFeeder.setAutoLatencyControl(audioLatencyLimiting);
-      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, audioLatencyLimiting);
+      this.mediaFeeder.setAutoLatencyControl(value);
+      const settings = new AudioSettings(this.mediaFeeder.volume, this.mediaFeeder.isMuted, value);
       NavComponent.setCookie(this.camKey, JSON.stringify(settings), 600);
     }
   }
@@ -144,17 +150,17 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   getCamKey(isMulti: boolean): void {
     let camKey = '';
     const searchTerm = "?suuid=";
-    const camIdx = this.stream.media_server_input_uri.indexOf(searchTerm);
+    const camIdx = <number>this.stream().media_server_input_uri.indexOf(searchTerm);
     if (camIdx > -1) {
-      const dashIdx = this.stream.media_server_input_uri.indexOf('-', camIdx);
+      const dashIdx = <number>this.stream().media_server_input_uri.indexOf('-', camIdx);
       if (dashIdx > -1) {
-        camKey = this.stream.media_server_input_uri.substring(camIdx + searchTerm.length, dashIdx);
+        camKey = <string>this.stream().media_server_input_uri.substring(camIdx + searchTerm.length, dashIdx);
       }
     }
     this.camKey = (isMulti ? 'multi-' : '') + camKey;
   }
 
-  setInitialAudioSettings(isMulti: boolean, level: number, muted: boolean, audioLatencyLimiting: boolean) {
+  setInitialAudioSettings(isMulti: boolean, level: number, muted: boolean, audioLatencyLimiting: number) {
     this.getCamKey(isMulti);
     let audioSettings: AudioSettings = new AudioSettings(level, muted, audioLatencyLimiting);
     if (this.camKey !== "") {
@@ -165,7 +171,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.setVolume(audioSettings.level !== undefined ? audioSettings.level : 0.4);
     this.mute(audioSettings.mute !== undefined ? audioSettings.mute : false);
-    this.audioLatencyLimiting(audioSettings.audioLatencyLimiting !== undefined ? audioSettings.audioLatencyLimiting : true);
+    this.audioBufferMaxSize(audioSettings.audioBufferMaxSize !== undefined ? audioSettings.audioBufferMaxSize : 0);
   }
 
   setSize(size: number, isRecording: boolean = false): void {
@@ -188,7 +194,7 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
     if (ev.currentTarget instanceof ScreenOrientation) {
       if (!this.multi) {
         // Set up VideoTransformations again to take account of viewport dimension changes
-        this.vt = new VideoTransformations(this.video, this.vcEL().nativeElement);
+        this.vt = new VideoTransformations(this.video(), this.vcEL().nativeElement);
         this.vt.reset();  // Clear any pan/zoom
       }
     }
@@ -209,24 +215,24 @@ export class VideoComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     window.addEventListener("keydown", this.keyHandler);
     window.addEventListener("keyup", this.keyHandler);
-    this.video = this.videoEl().nativeElement;
-    this.vt = new VideoTransformations(this.video, this.vcEL().nativeElement);
+   // this.video.set(this.videoEl().nativeElement);
+    this.vt = new VideoTransformations(this.video(), this.vcEL().nativeElement);
   }
 
   ngAfterViewInit(): void {
-    this.mediaFeeder.init(this.isLive(), this.video, this.reporting());
-    this.audioBackchannel = new AudioBackchannel(this.utilsService, this.reporting(), this.video);
-    this.video.addEventListener('fullscreenchange', () => {
+    this.mediaFeeder.init(this.isLive(), this.video(), this.utilsService.useWebTransport(), this.reporting());
+    this.audioBackchannel = new AudioBackchannel(this.utilsService, this.reporting(), this.video());
+    this.video().addEventListener('fullscreenchange', () => {
       this.vt.reset();  // Set to a normal scale for if the mouse wheel was turned while full screen showing
     });
-    this.video.ontimeupdate = () => {
-      if (this.video.currentTime !== null && !isNaN(this.video.currentTime))
-        this.currentTime = new Date(this.video.currentTime * 1000).toISOString().substring(11, 19);
-      if (!this.isLive() && this.video.duration !== null && !isNaN(this.video.duration))
-        this.totalTime = new Date(this.video.duration * 1000).toISOString().substring(11, 19);
+    this.video().ontimeupdate = () => {
+      if (this.video().currentTime !== null && !isNaN(this.video().currentTime))
+        this.currentTime.set(new Date(this.video().currentTime * 1000).toISOString().substring(11, 19));
+      if (!this.isLive() && this.video().duration !== null && !isNaN(this.video().duration))
+        this.totalTime.set(new Date(this.video().duration * 1000).toISOString().substring(11, 19));
     };
 
-    this.sizing = new VideoSizing(this.video);
+    this.sizing = new VideoSizing(this.video());
 
     screen.orientation.addEventListener('change', this.orientationChangeHandler)
   }

@@ -5,6 +5,7 @@ import {
   OnInit,
   Signal, viewChild,
   viewChildren,
+  ChangeDetectionStrategy, signal
 } from '@angular/core';
 import {CameraService} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
@@ -36,7 +37,7 @@ export class MultiCamViewComponent implements OnInit, AfterViewInit, OnDestroy {
     this.numColumns = cameraSvc.numColumns;
   }
 
-  cams: Map<string, Camera> = new Map<string, Camera>();
+  cams = signal<Map<string, Camera>>(new Map<string, Camera>());
   showStreamSelector: boolean = false;
 
   protected streamSelectorStyle(streamSelector: HTMLDivElement, showStreamSelector: boolean): string {
@@ -67,18 +68,18 @@ export class MultiCamViewComponent implements OnInit, AfterViewInit, OnDestroy {
   setupVideo() {
     this.reporting().dismiss();
     this.videos().forEach((video) => {
-      video.visible = false;
+      video.visible.set(false);
       video.multi = true;
     });
     let index: number = 0;
-    if (this.cams.size > 0) {
-      this.cams.forEach((cam) => {
+    if (this.cams().size > 0) {
+      this.cams().forEach((cam) => {
         cam.streams.forEach((stream, k) => {
           let video: VideoComponent | undefined = this.videos()[index];
           if (video !== undefined && stream.defaultOnMultiDisplay) {
             video.setSource(cam, stream);
-            video.setInitialAudioSettings(true, 0.4, true, true);
-            video.visible = true;
+            video.setInitialAudioSettings(true, 0.4, true, 5);
+            video.visible.set(true);
             const size = MultiCamViewComponent.colsToSize.get(this.cameraSvc.numColumns);
             if (typeof size == "number")
               video.setSize(size);
@@ -112,7 +113,7 @@ export class MultiCamViewComponent implements OnInit, AfterViewInit, OnDestroy {
   setUpCameraDetails(): void {
     this.cameraSvc.loadCameras().subscribe({
       next: cameras => {
-        this.cams = cameras;
+        this.cams.set(cameras);
         timer(100).subscribe(() => this.setupVideo());
       },
       error:
@@ -151,13 +152,13 @@ export class MultiCamViewComponent implements OnInit, AfterViewInit, OnDestroy {
     // Update the affected video
     timer(10).subscribe(() => {
       let index: number = 0;
-      this.cams.forEach((cam) => {
+      this.cams().forEach((cam) => {
         cam.streams.forEach((stream) => {
           if (camera.address === cam.address && stream.selected) {
             let video: VideoComponent | undefined = this.videos()[index];
             if (video !== undefined) {
               video.setSource(cam, stream);
-              video.visible = true;
+              video.visible.set(true);
             }
           }
         });

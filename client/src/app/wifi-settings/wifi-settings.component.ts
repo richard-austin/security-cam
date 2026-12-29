@@ -1,4 +1,4 @@
-import {Component, OnInit, Signal, viewChild} from '@angular/core';
+import {Component, OnInit, Signal, viewChild, signal, computed, model} from '@angular/core';
 import {ReportingComponent} from '../reporting/reporting.component';
 import {MatCheckbox, MatCheckboxChange} from '@angular/material/checkbox';
 import {OnDestroy} from '@angular/core';
@@ -23,48 +23,68 @@ import {UtilsService} from "../shared/utils.service";
 })
 export class WifiSettingsComponent implements OnInit, OnDestroy {
   selector: Signal<MatSelect> = viewChild.required('selector');
+  selectedAccessPoint = model<string>('');
   wifiStatusCheckbox: Signal<MatCheckbox> = viewChild.required('wifiStatusCheckbox');
   reporting: Signal<ReportingComponent> = viewChild.required(ReportingComponent);
 
-  wifiEnabled: boolean = false;
+  wifiEnabled = signal<boolean>(false);
   currentWifiConnection: CurrentWifiConnection = new CurrentWifiConnection();
-  wifiList!: WifiDetails[];
-  ethernetConnectionStatus: string = '';
-  loading: boolean = true;
-  needPassword: boolean = false;
-  connecting: boolean = false;
-
+  wifiList = signal<WifiDetails[]>([]);
+  ethernetConnectionStatus = signal<string>('');
+  loading = signal<boolean>(true);
+  needPassword = signal<boolean>(false);
+  connecting = signal<boolean>(false);
+  labelText = computed(() => {
+    if (this.loading()) return 'Loading...';
+    return this.wifiEnabled() ? 'Select Wi-Fi Access Point' : 'Wi-Fi Is Off';
+  });
 
   enterPasswordForm!: UntypedFormGroup;
   private password: string | undefined;
-  isReady: boolean = false;
+  isReady = signal<boolean>(false);
 
   constructor(private wifiUtilsService: WifiUtilsService) {
   }
 
   showWifi() {
-    this.loading = true;
+    this.loading.set(true);
     this.wifiUtilsService.getCurrentWifiConnection().subscribe({
-      next: (result) => {
-        this.currentWifiConnection = result;
-        this.loading = false;
-        this.selector().value = this.currentWifiConnection.accessPoint;
+      next: (result: any) => {
+        // Populate the existing signals rather than overwriting the class instance
+        const ap = typeof result.accessPoint === 'function'
+          ? result.accessPoint()
+          : (result.accessPoint ?? '');
+        const lines = typeof result.lines === 'function'
+          ? result.lines()
+          : (result.lines ?? []);
+
+        this.currentWifiConnection.accessPoint.set(ap);
+        this.currentWifiConnection.lines.set(lines);
+
+        this.selectedAccessPoint.set(ap);
+        this.loading.set(false);
       },
-      error:
-        reason => {
-          this.loading = false;
-          this.reporting().errorMessage = reason;
-        }
+      error: (reason) => {
+        this.loading.set(false);
+        this.reporting().errorMessage = reason;
+      }
     });
   }
 
+  cancelPasswordEntry() {
+    this.needPassword.set(false);
+    this.selectedAccessPoint.set(this.currentWifiConnection.accessPoint());
+    this.reporting().dismiss();
+  }
+
   getLocalWifiDetails(): void {
-    if (this.wifiEnabled) {
+    if (this.wifiEnabled()) {
       this.wifiUtilsService.getLocalWifiDetails().subscribe({
         next: (result) => {
-          this.wifiList = result
+          this.wifiList.set([]);
+          this.wifiList.set(result
             .filter(this.onlyUnique)
-            .sort((a, b) => parseInt(b.signal) - parseInt(a.signal));
+            .sort((a, b) => parseInt(b.signal) - parseInt(a.signal)));
           this.showWifi();
         },
         error:
@@ -77,62 +97,64 @@ export class WifiSettingsComponent implements OnInit, OnDestroy {
 
   setWifiStatus($event: MatCheckboxChange) {
     let status: string = $event.checked ? 'on' : 'off';
-    this.loading = true;
-    if (this.ethernetConnectionStatus === 'ETHERNET_IN_USE') {
+    this.loading.set(true);
+    if (this.ethernetConnectionStatus() === 'ETHERNET_IN_USE') {
       this.wifiUtilsService.setWifiStatus(status).subscribe({
         next: (result) => {
-          this.wifiEnabled = result.status === 'on';
-          if (this.wifiEnabled) {
+          this.wifiEnabled.set(result.status === 'on');
+          if (this.wifiEnabled()) {
             // Allow time for the Wi-Fi connection to re-establish so nmcli can detect it
             timer(10000).subscribe(() => {
               this.getLocalWifiDetails();
-              this.loading = false;
+              this.loading.set(false);
             });
           } else {
-            this.wifiList = [];
-            this.loading = false;
+            //this.wifiList.set([]);
+            this.selectedAccessPoint.set('');
+            this.currentWifiConnection.accessPoint.set('');
+            this.loading.set(false);
           }
         },
         error:
           reason => {
             this.wifiStatusCheckbox().checked = true;
-            this.loading = false;
+            this.loading.set(false);
             this.reporting().errorMessage = reason;
           }
       });
     } else {
       this.wifiStatusCheckbox().checked = true;
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 
   connect() {
-    if (this.needPassword) {
+    if (this.needPassword()) {
       this.password = this.getFormControl(this.enterPasswordForm, 'password').value;
     } else {
       this.password = undefined;
     }
-    this.connecting = true;
+    this.connecting.set(true);
     this.wifiUtilsService.setUpWifi(this.selector().value, this.password).subscribe({
       next: (result) => {
         this.reporting().successMessage = JSON.parse(result.response)?.message;
-        this.currentWifiConnection.accessPoint = this.selector().value;
-        this.connecting = false;
-        this.needPassword = false;
+        this.currentWifiConnection.accessPoint.set(this.selector().value);
+        this.connecting.set(false);
+        this.needPassword.set(false);
       },
       error: (reason) => {
-        this.connecting = false;
+        this.connecting.set(false);
         let err: WifiConnectResult = reason.error;
         let response: any = JSON.parse(err.message);
 
         if (err.errorCode === 400) {
           if (response.returncode == 4) // nmcli return code 4: "Connection activation failed.",
           {
-            if (this.needPassword)
+            if (this.needPassword())
               this.reporting().warningMessage = 'Incorrect password for ' + this.selector().value + ", Please try again";
             else {
               this.reporting().warningMessage = 'Please enter the password for ' + this.selector().value;
-              this.needPassword = true;
+              this.needPassword.set(true);
             }
           } else if (response.returncode == 11)
             this.reporting().warningMessage = response.message;
@@ -144,13 +166,7 @@ export class WifiSettingsComponent implements OnInit, OnDestroy {
   }
 
   onSelectorChange() {
-    this.needPassword = false;
-    this.reporting().dismiss();
-  }
-
-  cancelPasswordEntry() {
-    this.needPassword = false;
-    this.selector().value = this.currentWifiConnection.accessPoint;
+    this.needPassword.set(false);
     this.reporting().dismiss();
   }
 
@@ -178,34 +194,34 @@ export class WifiSettingsComponent implements OnInit, OnDestroy {
   }
 
   anyInvalid(): boolean {
-    return this.enterPasswordForm.invalid && this.needPassword;
+    return this.enterPasswordForm.invalid && this.needPassword();
   }
 
   ngOnInit(): void {
-    this.isReady = false;
-    this.needPassword = false;
+    this.isReady.set(false);
+    this.needPassword.set(false);
     this.wifiUtilsService.checkEthernetInUseNVR().subscribe({
         next: async (result) => {
-          this.ethernetConnectionStatus = result.status;
+          this.ethernetConnectionStatus.set(result.status);
 
           if (result.status !== 'NO_ETHERNET') {
             // We are overriding the result from the API call from here because that is intended for when the Cloud service is used
-            this.ethernetConnectionStatus = 'ETHERNET_NOT_IN_USE';
+            this.ethernetConnectionStatus.set('ETHERNET_IN_USE');
             try {
               let x: IPDetails[] = await firstValueFrom(this.wifiUtilsService.getActiveIPAddresses());
               x.forEach((details: IPDetails) => {
                 const idxSlash: number = details.ip.indexOf('/');
                 const ip: string = details.ip.substring(0, idxSlash);
                 if (details.cd.con_type === 'ethernet' && ip === window.location.hostname) {
-                  this.ethernetConnectionStatus = 'ETHERNET_IN_USE';
+                  this.ethernetConnectionStatus.set('ETHERNET_IN_USE');
                 }
               });
-              this.isReady = true;
+              this.isReady.set(true);
             } catch (e: any) {
               this.reporting().errorMessage = e;
             }
           }
-          this.isReady = true;
+          this.isReady.set(true);
         },
         error: reason => {
           this.reporting().errorMessage = reason;
@@ -218,11 +234,11 @@ export class WifiSettingsComponent implements OnInit, OnDestroy {
     this.wifiUtilsService.checkWifiStatus().subscribe({
       next:
         (result) => {
-          this.wifiEnabled = result.status === 'on';
-          if (this.wifiEnabled) {
+          this.wifiEnabled.set(result.status === 'on');
+          if (this.wifiEnabled()) {
             this.getLocalWifiDetails();
           } else {
-            this.loading = false;
+            this.loading.set(false);
           }
         },
       error:

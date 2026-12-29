@@ -11,7 +11,7 @@ version = '0.0.1'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -47,11 +47,11 @@ dependencies {
     implementation 'com.h2database:h2:2.2.224'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
-    implementation 'org.springframework.security:spring-security-core:7.0.5'
-    implementation 'org.springframework.security:spring-security-web:7.0.5'
+    implementation 'org.springframework.security:spring-security-core:7.1.1'
+    implementation 'org.springframework.security:spring-security-web:7.1.1'
     implementation 'org.springframework.security:spring-security-config:7.0.5'
     implementation 'jakarta.annotation:jakarta.annotation-api:3.0.0'
-    implementation 'org.springframework.security:spring-security-crypto:7.0.5'
+    implementation 'org.springframework.security:spring-security-crypto:7.1.1'
     implementation 'org.jboss.aerogear:aerogear-otp-java:1.0.0'
 
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -64,9 +64,14 @@ dependencies {
     implementation 'org.eclipse.angus:angus-mail:2.0.4'
     implementation 'jakarta.mail:jakarta.mail-api:2.1.3'
 
+// Source: https://mvnrepository.com/artifact/org.apache.ftpserver/ftpserver-core
+    implementation("org.apache.ftpserver:ftpserver-core:1.2.1")
+// Source: https://mvnrepository.com/artifact/org.apache.ftpserver/ftplet-api
+    implementation("org.apache.ftpserver:ftplet-api:1.2.1")
     // Onvif dependencies
     compileOnly "org.apache.cxf:cxf-rt-transports-http-jetty:${project.property('cxfVersion')}"
-
+    // Source: https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-databind
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
     // Required for cxf version 4.0.5
 //    compileOnly 'org.checkerframework:checker-qual:3.48.2'
 //    compileOnly 'com.google.errorprone:error_prone_annotations:2.36.0'
@@ -84,14 +89,35 @@ dependencies {
     compileOnly 'org.apache.commons:commons-lang3:3.18.0'
     implementation 'commons-codec:commons-codec:1.13'
     implementation 'commons-io:commons-io:2.14.0'
-    implementation 'org.apache.activemq:activemq-broker:6.1.4'
+    implementation 'org.apache.activemq:activemq-broker:6.3.3'
 
     // Updated to fix the older version (2.2.3) breaking email
-    implementation 'org.apache.wss4j:wss4j-ws-security-common:3.0.4'
+    implementation 'org.apache.wss4j:wss4j-ws-security-common:4.0.2'
     implementation 'org.opensaml:opensaml-xacml-impl:4.3.0'
     implementation 'org.apache.httpcomponents:httpclient:4.5.13'
+//    implementation("org.bytedeco:javacv-platform:1.5.14")
+    // Pure Java wrappers
+    implementation 'org.bytedeco:javacv:1.5.14'
+
+    // Filtered automatically to ONLY linux-arm64 and linux-x86_64
+    // 1. Base Java classes (no native code)
+    implementation 'org.bytedeco:javacv:1.5.14'
+    implementation 'org.bytedeco:javacpp:1.5.14'
+    implementation 'org.bytedeco:ffmpeg:8.1.2-1.5.14'
+
+    // 2. Native binaries ONLY for Linux arm64 and amd64 (x86_64)
+    runtimeOnly 'org.bytedeco:javacpp:1.5.14:linux-arm64'
+    runtimeOnly 'org.bytedeco:javacpp:1.5.14:linux-x86_64'
+    runtimeOnly 'org.bytedeco:ffmpeg:8.1.2-1.5.14:linux-arm64'
+    runtimeOnly 'org.bytedeco:ffmpeg:8.1.2-1.5.14:linux-x86_64'
 
  //   runtimeOnly("org.springframework.boot:spring-boot-properties-migrator")
+
+// Source: https://mvnrepository.com/artifact/io.github.webtransport4j/webtransport4j
+    implementation("io.github.webtransport4j:webtransport4j:0.3.0")
+    // Netty HTTP/3 codec (for WebTransport Extended CONNECT framing)
+  //  implementation 'io.netty:netty-codec-http3'
+
 }
 
 bootRun {
@@ -124,7 +150,7 @@ tasks.register('setVersion', Exec) {
 
 tasks.register('buildDebFile', Exec) {
     group='build'
-    dependsOn([':server:bootWar', ':generateProductKey:uberJar', ':low-latency-media-server:deploy', ':initialAdmin:buildWar'])
+    dependsOn([':server:bootWar', ':generateProductKey:uberJar', ':initialAdmin:buildWar'])
     group = 'build'
     workingDir "$projectDir/../xtrn-scripts-and-config/deb-file-creation"
     commandLine './create-deb.sh'

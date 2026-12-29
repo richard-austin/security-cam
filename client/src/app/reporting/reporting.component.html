@@ -1,23 +1,23 @@
-@if (isHTML) {
+@if (isHTML()) {
   <div class="alert-danger reporting">
-    <div [innerHTML]="e?.error?.text"></div>
+    <div [innerHTML]="$safeNavigationMigration(e()?.error?.text)"></div>
     @if (!embedded()) {
       <button  style="top: -25px; margin-bottom: -24px" mat-raised-button class="dismiss-button" color="cancel" (click)="dismiss()">Dismiss</button>
     }
   </div>
 }
-@if (!isHTML && e || message) {
+@if (!isHTML() && e() || message()) {
   <div
-    [ngClass]="{'alert-danger': style==styles.danger, 'alert-success': style==styles.success, 'alert-warning': style==styles.warning}"
+    [ngClass]="{'alert-danger': style()===styles.danger, 'alert-success': style()===styles.success, 'alert-warning': style()===styles.warning}"
     class="reporting" (click)="embedded() ? dismiss() : null">
-    @if (message && style==styles.success) {
+    @if (message() && style()===styles.success) {
       <div>
-        Success: {{message}}
+        Success: {{message()}}
       </div>
     }
-    @if (e?.status ==400) {
+    @if (e()?.status ==400) {
       <div>
-        <div>Validation Error: {{e?.status}}</div>
+        <div>Validation Error: {{e()?.status}}</div>
         <ul class="errors-list">
           @for (validationError of validationErrors; track validationError) {
             <li>
@@ -27,29 +27,29 @@
         </ul>
       </div>
     }
-    @if (message && style==styles.warning) {
+    @if (message() && style()===styles.warning) {
       <div>
-        {{message}}
+        {{message()}}
       </div>
     }
-    @if (!message && e?.status != 400) {
+    @if (!message() && e()?.status != 400) {
       <div>
-        @if (e !== undefined && e?.status !== undefined && e?.status != 0) {
+        @if (e !== undefined && $safeNavigationMigration(e()?.status) !== undefined && e()?.status != 0) {
           <div>Error
-          status: {{e?.status}} {{e?.statusText}}</div>
+          status: {{e()?.status}} {{e()?.statusText}}</div>
         }
-        @if (showMessageInError) {
-          {{e?.error}}
+        @if (showMessageInError()) {
+          {{e()?.error}}
         }
-        @if (!showMessageInError && !showMessageFromMessage) {
+        @if (!showMessageInError() && !showMessageFromMessage()) {
           See logs for more information
         }
-        @if (showMessageFromMessage) {
+        @if (showMessageFromMessage()) {
           <ul class="errors-list">
-            <li>{{ e?.url}}</li>
-            <li>{{ e?.error?.error}}</li>
-            @if (e?.error?.reason != '' && e?.error?.reason != null) {
-              <li>{{ e?.error?.reason }}</li>
+            <li>{{ e()?.url}}</li>
+            <li>{{ e()?.error?.error}}</li>
+            @if (e()?.error?.reason != '' && e()?.error?.reason != null) {
+              <li>{{ e()?.error?.reason }}</li>
             }
           </ul>
         }

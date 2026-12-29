@@ -13,10 +13,14 @@ import jakarta.annotation.PostConstruct
 
 @Service
 class CameraAdminPageHostingService {
-    @Autowired
     LogService logService
-    @Autowired
     CamService camService
+
+    @Autowired
+    CameraAdminPageHostingService(LogService logService, CamService camService) {
+        this.logService = logService
+        this.camService = camService
+    }
 
     //  SocketConfig config
     final int port = 8446

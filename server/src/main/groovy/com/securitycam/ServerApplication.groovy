@@ -25,14 +25,22 @@ import java.util.logging.Logger
 @SpringBootApplication
 class ServerApplication implements ServletContextInitializer{
 
+    LogService logService
+    Sc_processesService sc_processesService
+
+    @Autowired
+    ServerApplication(Sc_processesService sc_processesService, LogService logService) {
+        this.sc_processesService = sc_processesService
+        this.logService = logService
+    }
+
     static void main(String[] args) {
         var logger = Logger.getLogger("org.apache")
         logger.setLevel(Level.OFF)
         SpringApplication.run(ServerApplication, args)
     }
 
-    @Autowired
-    LogService logService
+
 
 //    @Bean
 //    ApplicationRunner applicationRunner(OnvifService onvifService/*Environment environment*/) {
@@ -47,8 +55,6 @@ class ServerApplication implements ServletContextInitializer{
 //        }
 //    }
 
-    @Autowired
-    Sc_processesService sc_processesService
 
     @PreDestroy
     void onExit() {

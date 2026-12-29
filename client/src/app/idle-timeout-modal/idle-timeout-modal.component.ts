@@ -1,4 +1,4 @@
-import {Component, Inject, OnInit} from '@angular/core';
+import {Component, Inject, OnInit, WritableSignal} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {UserIdleService} from "../angular-user-idle/angular-user-idle.service";
 
@@ -6,13 +6,12 @@ import {UserIdleService} from "../angular-user-idle/angular-user-idle.service";
     selector: 'app-idle-timeout-modal',
     templateUrl: './idle-timeout-modal.component.html',
     styleUrls: ['./idle-timeout-modal.component.scss'],
-    standalone: false
+    standalone: false,
 })
 export class IdleTimeoutModalComponent implements OnInit {
-
   constructor(public dialogRef: MatDialogRef<IdleTimeoutModalComponent>, @Inject(MAT_DIALOG_DATA) public data: {
-    idle: number;
-    remainingSecs: number;
+    idle: WritableSignal<number>;
+    remainingSecs: WritableSignal<number>;
   }, private userIdle:UserIdleService) {
     dialogRef.disableClose = true;
   }

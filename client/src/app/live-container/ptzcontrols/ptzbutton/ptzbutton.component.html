@@ -1,4 +1,4 @@
-<div [matTooltip]="isGuest ? 'Disabled for guest' : ptzBtnMatTooltip()"
+<div [matTooltip]="isGuest() ? 'Disabled for guest' : ptzBtnMatTooltip()"
               [matTooltipShowDelay]="UtilsService.toolTipDelay"
               matTooltipClass="tooltip">
   <button mat-icon-button
@@ -7,7 +7,7 @@
           (mouseup)="stop($event)"
           (touchend)="stop($event)"
           (mouseout)="stopIfMouseDown()"
-          [disabled]="isGuest">
+          [disabled]="isGuest()">
     <mat-icon [style.transform]="'scale('+scale()+')'">{{matIcon()}}</mat-icon>
   </button>
 </div>

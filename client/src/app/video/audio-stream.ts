@@ -8,15 +8,6 @@
 // Float32 with AAC, and the correct array type must be set up. Additionally, a very large amount of attenuation is
 // required (by setting the gain value) for Int16.
 
-interface iBufferStats {
-  update(val: number): void;
-  average() : number;
-  standardDeviation(): number;
-  reset(): void;
-  bufferTooLarge(bufferSize: number): boolean;
-  getWorkingBufferSize(): number;
-}
-
 class MyUnderlyingSink implements UnderlyingSink {
   ac: AudioContext;
   emptyArrayMap!: Map<number, Int16Array<ArrayBuffer> | Float32Array<ArrayBuffer> | undefined>;
@@ -41,9 +32,9 @@ class MyUnderlyingSink implements UnderlyingSink {
         static get parameterDescriptors() {
           return [
             {
-              name: "autoLatencyControl",
+              name: "audioBufferMaxSize",
               defaultValue: true,
-              automationRate: "a-rate",
+              automationRate: "k-rate",
             },
           ];
         }
@@ -52,146 +43,29 @@ class MyUnderlyingSink implements UnderlyingSink {
         array: number[] = [];
         arrayOffset = 0;
         emptyArray!: number[];
-        autoLatencyControl: boolean;
+        audioBufferMaxSize: number;
+        private latencyCorrectionOn = false;
         running = true;
-        bs: iBufferStats;
 
         constructor() {
           super();
-          /* BufferStats class must be declared here as it is instantiated in the AudioContext */
-          this.bs = new class BufferStats implements iBufferStats {
-            private arraySize = 5;
-            statsArray = new Array(this.arraySize);
-            arrayIndex = 0;
-            fullArray = false;
-            updated = false;
-            lastAverage = 0;
-            sdUpdated = false;
-            lastSd = 0;
-            /* @ts-ignore */
-            startTime = currentTime;
-            measurementWindowSecs = 20;
-            measuring = true;
-            maxBufferSize = 20;
-            workingBufferSize = 5;
-            maxBufferSizeHardLimit = 15;
-            workingBufferSizeHardLimit = 8;
-
-            update(val: number) {
-              if (this.measuring) {
-                this.updated = this.sdUpdated = true;
-                this.statsArray[this.arrayIndex++] = val;
-                if (!this.fullArray && this.arrayIndex === this.arraySize)
-                  this.fullArray = true;
-                if (this.arrayIndex >= this.arraySize)
-                  this.arrayIndex = 0;
-                /* @ts-ignore */
-                const timeNow = currentTime;
-                if (timeNow - this.startTime > this.measurementWindowSecs) {
-                  if (this.fullArray) {
-                    this.maxBufferSize = Math.round(this.average() + 3 + this.standardDeviation());
-                    this.workingBufferSize = Math.round(this.average() - this.standardDeviation());
-                    if (this.workingBufferSize < 1)
-                      this.workingBufferSize = 1;
-                    else if (this.workingBufferSize > this.workingBufferSizeHardLimit)
-                      this.workingBufferSize = this.workingBufferSizeHardLimit;
-
-                    /* Clamp maxBufferSize to maxBufferSizeHardLimit if greater than that value */
-                    this.maxBufferSize =
-                      this.maxBufferSize > this.maxBufferSizeHardLimit ?
-                        this.maxBufferSizeHardLimit :
-                        this.maxBufferSize;
-
-                    this.startTime = timeNow;
-                    this.measuring = false;
-                    console.debug("maxBufferSize set to ", this.maxBufferSize + " workingBufferSize set to " + this.workingBufferSize);
-                  } else {
-                    console.error("Moving average array not full, cannot calculate bufferSize");
-                  }
-                }
-              }
-            }
-
-            average() : number {
-              if (this.updated) {
-                let sum = 0;
-                for (let i = 0; i < this.arraySize; i++) {
-                  sum += this.statsArray[i];
-                }
-                this.lastAverage = sum / this.arraySize;
-                this.updated = false;
-              }
-              return this.lastAverage;
-            }
-
-            standardDeviation() : number {
-              if (this.sdUpdated) {
-                const average = this.average();
-                let variance = 0;
-                for (let i = 0; i < this.arraySize; i++) {
-                  variance += (this.statsArray[i] - average) ** 2;
-                }
-                variance /= this.arraySize;
-                this.lastSd = Math.sqrt(variance);
-                this.sdUpdated = false;
-              }
-              return this.lastSd;
-            }
-
-            reset(): void {
-              this.arrayIndex = 0;
-              this.fullArray = false;
-              this.updated = false;
-              this.lastAverage = 0;
-              this.sdUpdated = false;
-              this.lastSd = 0;
-              /* @ts-ignore */
-              this.startTime = currentTime;
-              this.measuring = true;
-            }
-
-            bufferTooLarge(bufferSize: number): boolean {
-              const bufferTooLarge = !this.measuring && bufferSize > this.maxBufferSize;
-              if (bufferTooLarge)
-                this.reset();
-              return bufferTooLarge;
-            }
-
-            getWorkingBufferSize(): number {
-              return this.workingBufferSize;
-            }
-          }
-          ;
           this.arrays = [];
           this.array = [];
           this.arrayOffset = 0;
-          this.autoLatencyControl = true;
+          this.audioBufferMaxSize = 0;
+
           this.running = true;
-          let lastAutoLatencyControl = this.autoLatencyControl;
           /* @ts-ignore */
           this.port.onmessage = ({data}) => {
             if (data?.type === 'shutdown') {
               this.running = false;
               console.log("running = false");
             } else {
-              /*      console.log("Pushing, data length = "+data?.length); */
               this.arrays.push(data);
-              if (this.autoLatencyControl && !lastAutoLatencyControl) {
-                /* @ts-ignore */
-                this.port.postMessage("Auto latency control enabled");
-                this.bs.reset();
-                this.arrays = this.arrays.slice(this.arrays.length - 1);
-              }
-              lastAutoLatencyControl = this.autoLatencyControl;
-              if (this.autoLatencyControl) {
-                this.bs.update(this.arrays.length);
-                /* Prevent audio latency build up due to delayed packets etc. */
-                if (this.bs.bufferTooLarge(this.arrays.length)) {
-                  /* @ts-ignore */
-                  this.port.postMessage("Reducing audio packets queue from " + this.arrays.length + " to " + this.bs.getWorkingBufferSize());
-                  while (this.arrays.length > this.bs.getWorkingBufferSize())
-                    this.arrays.shift();
-                }
+              if (this.arrays.length > this.audioBufferMaxSize && this.latencyCorrectionOn) {
+                // @ts-ignore
+                this.port.postMessage("Reducing audio packets queue from " + this.arrays.length);
+                this.arrays.shift(); // Drop the earliest packet
               }
             }
           }
@@ -200,7 +74,9 @@ class MyUnderlyingSink implements UnderlyingSink {
 
         /* Audio worklet processor function */
         process(inputs: number[][][], outputs: number[][][], parameters: {[key: string]: any[]}) {
-          this.autoLatencyControl = parameters["autoLatencyControl"][0];
+          this.audioBufferMaxSize = parameters["audioBufferMaxSize"][0];
+          this.latencyCorrectionOn = this.audioBufferMaxSize > 0;
+
           if (this.array.length === 0 && this.arrays.length === 0) {
             return true;
           }
@@ -292,8 +168,8 @@ export class AudioStream {
     this.writableStream = new WritableStream(this.underlyingSink = new MyUnderlyingSink(this.ac));
   }
 
-  getWriter(): WritableStreamDefaultWriter {
-    return this.writableStream.getWriter();
+  getWriteableStream(): WritableStream {
+    return this.writableStream;
   }
 
   setGain(gain: number) {
@@ -312,20 +188,22 @@ export class AudioStream {
     return this.underlyingSink.muted;
   }
 
-  setAutoLatencyControl(autoLatencyControl: boolean) {
+  setAudioBufferMaxSize(maxSize: number) {
     const node = this.underlyingSink?.node;
     const context = node?.context;
     if (node && context) {
-      node.parameters.get("autoLatencyControl")?.setValueAtTime(autoLatencyControl ? 1 : 0, context.currentTime);
+      const param = node.parameters.get("audioBufferMaxSize");
+      if(param)
+        param.value = maxSize;
     }
   }
 
-  getAudioLatencyControl() {
+  getMaxAudioBufferSize(): number {
     const node = this.underlyingSink?.node;
     if (node) {
-      return node.parameters.get("autoLatencyControl")?.value === 1;
+      return node.parameters.get("audioBufferMaxSize")?.value || 0;
     }
-    return true;
+    return 0;
   }
 
   async terminate() {

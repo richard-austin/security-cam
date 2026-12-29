@@ -19,7 +19,7 @@
             matTooltipClass="tooltip">
             <mat-label>Motion Events</mat-label>
             <mat-select #selector (selectionChange)="showMotionEvent($event)">
-              @for (event of motionEvents; track event) {
+              @for (event of motionEvents(); track event) {
                 <mat-option [value]="event">
                   {{ event.dateTime }}
                 </mat-option>
@@ -27,15 +27,15 @@
             </mat-select>
           </mat-form-field>
         </div>
-        @if (!downloading) {
+        @if (!downloading()) {
           <div class="delete-button-set">
-            @switch (confirmDelete) {
+            @switch (confirmDelete()) {
               @case (false) {
                 <div class="delete-button"
                   matTooltip="{{isGuest ? 'Disabled for guest' : 'Delete the currently selected recording'}}"
                   [matTooltipShowDelay]="UtilsService.toolTipDelay"
                   matTooltipClass="tooltip">
-                  <button (click)="confirmDelete=true" [disabled]="isGuest" color="warn" mat-raised-button
+                  <button (click)="confirmDelete.set(true)" [disabled]="isGuest" color="warn" mat-raised-button
                     matTooltip="Delete the currently displayed recording" [matTooltipShowDelay]="UtilsService.toolTipDelay" matTooltipClass="tooltip">
                     Delete This Recording
                   </button>
@@ -45,12 +45,12 @@
                 <div>
                   Delete {{ selector.value.dateTime }},
                   <div>are you sure?</div>
-                  <button (click)="confirmDelete=false;deleteRecording()" color="warn" mat-raised-button
+                  <button (click)="confirmDelete.set(false);deleteRecording()" color="warn" mat-raised-button
                     matTooltip="Delete the currently selected recording"
                     [matTooltipShowDelay]="UtilsService.toolTipDelay"
                     matTooltipClass="tooltip">Confirm
                   </button>
-                  <button (click)="confirmDelete=false" color="cancel" mat-raised-button
+                  <button (click)="confirmDelete.set(false)" color="cancel" mat-raised-button
                     matTooltip="Do not delete the recording"
                     [matTooltipShowDelay]="UtilsService.toolTipDelay"
                     matTooltipClass="tooltip">
@@ -61,7 +61,7 @@
             }
           </div>
         }
-        @if (!confirmDelete && !downloading) {
+        @if (!confirmDelete() && !downloading()) {
           <div class="download-button">
             <button (click)="downloadRecording()" color="download" mat-raised-button
               matTooltip="Download this recording to your PC or phone"
@@ -72,7 +72,7 @@
           </div>
         }
       </mat-card-content>
-      @if (downloading) {
+      @if (downloading()) {
         <mat-card-content class="wait-box">
           <mat-spinner [diameter]="25"></mat-spinner>
           <span>Please wait..</span>
@@ -108,7 +108,7 @@
             matTooltip="Set full screen"
             [matTooltipShowDelay]="UtilsService.toolTipDelay"
             matTooltipClass="video-buttons-tooltip">
-            <mat-icon (click)="video().setFullScreen()">fullscreen</mat-icon>
+            <mat-icon (click)="videoComponent().setFullScreen()">fullscreen</mat-icon>
           </label>
         </div>
         <mat-card class="recording-buttons hide-background mat-elevation-z8">

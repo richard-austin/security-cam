@@ -6,7 +6,6 @@ import com.securitycam.commands.SetCameraParamsCommand
 import com.securitycam.commands.SetupSMTPAccountCommand
 import com.securitycam.commands.StartAudioOutCommand
 import com.securitycam.commands.UpdateAdHocDeviceListCommand
-import com.securitycam.commands.UpdateCamerasCommand
 import com.securitycam.enums.PassFail
 import com.securitycam.enums.RestfulResponseStatusEnum
 import com.securitycam.error.NVRRestMethodException
@@ -23,7 +22,6 @@ import com.securitycam.validators.GeneralValidator
 import com.securitycam.validators.SetCameraParamsCommandValidator
 import com.securitycam.validators.SetupSMTPAccountCommandValidator
 import com.securitycam.validators.UpdateAdHocDeviceListCommandValidator
-import com.securitycam.validators.UpdateCamerasCommandValidator
 import jakarta.validation.Valid
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -41,17 +39,18 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/utils")
 class UtilsController {
-    @Autowired
     UtilsService utilsService
-
-    @Autowired
     UserAdminService userAdminService
-
-    @Autowired
     LogService logService
+    RestfulInterfaceService restfulInterfaceService
 
     @Autowired
-    RestfulInterfaceService restfulInterfaceService
+    UtilsController(UtilsService utilsService, UserAdminService userAdminService, LogService logService, RestfulInterfaceService restfulInterfaceService) {
+        this.utilsService = utilsService
+        this.userAdminService = userAdminService
+        this.logService = logService
+        this.restfulInterfaceService = restfulInterfaceService
+    }
 
     /**
      * getTemperature: Get the core temperature (Raspberry pi only). This is called at intervals to keep the session alive
@@ -221,7 +220,7 @@ class UtilsController {
     }
 
     /**
-     * getVersion: Get the version number from application.yml config
+     * getVersion: Get the version number from the version.txt file
      * @return: The version strig
      */
     @Secured(['ROLE_CLIENT', 'ROLE_CLOUD', 'ROLE_GUEST'])
@@ -230,6 +229,31 @@ class UtilsController {
         ObjectCommandResponse response = utilsService.getVersion()
         if (response.status != PassFail.PASS)
             throw new NVRRestMethodException(response.error, "utils/getVersion")
+        else
+            response.responseObject
+    }
+
+    /**
+     * getCertHash: Get the certHashBase64 string for the web transport connection
+     *              Used for dev mode using self signed certs
+     * @return: The certHash string
+     */
+    @Secured(['ROLE_CLIENT', 'ROLE_CLOUD', 'ROLE_GUEST'])
+    @PostMapping("/getCertHash")
+    def getCertHash() {
+        ObjectCommandResponse response = utilsService.getCertHashBase64()
+        if (response.status != PassFail.PASS)
+            throw new NVRRestMethodException(response.error, "utils/getCertHash")
+        else
+            response.responseObject
+    }
+
+    @Secured(['ROLE_CLIENT', 'ROLE_GUEST'])
+    @PostMapping("/getWebTransportAccessToken")
+    def getWebTransportAccessToken() {
+        ObjectCommandResponse response = utilsService.getWebTransportAccessToken()
+        if (response.status != PassFail.PASS)
+            throw new NVRRestMethodException(response.error, "utils/getWebTransportAccessToken")
         else
             response.responseObject
     }

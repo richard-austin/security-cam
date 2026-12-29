@@ -16,10 +16,14 @@ class CameraParams {
 
 @Service
 class RestfulInterfaceService {
-    @Autowired
     LogService logService
-    @Autowired
     CamService camService
+
+    @Autowired
+    RestfulInterfaceService(LogService logService, CamService camService) {
+        this.logService = logService
+        this.camService = camService
+    }
 
     /**
      * Attempt to send a RESTFul request to a given host to perform a service call

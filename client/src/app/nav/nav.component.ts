@@ -6,6 +6,7 @@ import {
   OnInit,
   Signal,
   viewChild,
+  isDevMode, signal, WritableSignal
 } from '@angular/core';
 import {CameraService, cameraType} from '../cameras/camera.service';
 import {Camera, Stream} from '../cameras/Camera';
@@ -13,9 +14,8 @@ import {ReportingComponent} from '../reporting/reporting.component';
 import {HttpErrorResponse} from '@angular/common/http';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {Device, IdleTimeoutStatusMessage, Message, messageType, UtilsService} from '../shared/utils.service';
-import {MatDialog} from '@angular/material/dialog';
+import {MatDialog, MatDialogRef} from '@angular/material/dialog';
 import {IdleTimeoutModalComponent} from '../idle-timeout-modal/idle-timeout-modal.component';
-import {MatDialogRef} from '@angular/material/dialog';
 import {UserIdleConfig} from '../angular-user-idle/angular-user-idle.config';
 import {UserIdleService} from '../angular-user-idle/angular-user-idle.service';
 import {Client, IMessage, StompSubscription} from "@stomp/stompjs";
@@ -28,18 +28,22 @@ import {MatCheckbox} from "@angular/material/checkbox";
   styleUrls: ['./nav.component.scss'],
   standalone: false
 })
-export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
+class NavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   reporting: Signal<ReportingComponent> =viewChild.required(ReportingComponent);
   navbarCollapse: Signal<ElementRef<HTMLDivElement>> = viewChild.required('navbarCollapse');
   hardwareDecodingCheckBox: Signal<MatCheckbox> = viewChild.required<MatCheckbox>('hardwareDecodingCheckBox');
+  webTransportCheckBox: Signal<MatCheckbox> = viewChild.required<MatCheckbox>('webTransportCheckBox');
   useCachingCheckBox: Signal<MatCheckbox>  = viewChild.required<MatCheckbox>("useCachingCheckBox");
 
   confirmLogout: boolean = false;
   pingHandle!: Subscription;
   timerHandle!: Subscription;
-  temperature!: number;
-  noTemperature: boolean = true;
+  temperature = signal<number>(0);
+  noTemperature = signal<boolean>(true);
+  idle = signal<number>(0);
+  remainingSecs = signal<number>(0);
+
   tempAlertClass!: string;
   idleTimeoutDialogRef!: MatDialogRef<IdleTimeoutModalComponent>;
   private idleTimeoutActive: boolean = true;
@@ -50,6 +54,7 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
   logoffSubscription!: StompSubscription;
   talkOffSubscription!: StompSubscription;
   transportWarningSubscription!: StompSubscription;
+  webTransportAuthTokenSubscription!: StompSubscription;
   readonly enableAdHocDeviceHosting = true;
 
   constructor(public cameraSvc: CameraService, public utilsService: UtilsService, private userIdle: UserIdleService, private dialog: MatDialog, private cpService: CloudProxyService) {
@@ -73,11 +78,7 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   showRecording(cam: Camera, stream: Stream): void {
-    let suuid = 'suuid=';
-    let uri = stream.recording.recording_src_url;
-    let index = uri.indexOf(suuid);
-    let streamName = uri.substring(index + suuid.length, uri.length - 1);
-    window.location.href = '#/recording/' + streamName;
+    window.location.href = '#/recording/' + stream.recording.stream_name;
   }
 
   cameraControl(cam: Camera) {
@@ -110,6 +111,12 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   hardwareDecoding(checked: boolean) {
     NavComponent.setCookie("hardwareDecoding", checked ? "true" : "false", 600);
+  }
+
+  webTransport(checked: boolean) {
+    NavComponent.setCookie("webTransport", checked ? "true" : "false", 600);
+    this.utilsService.setUseWebTransport(checked);
+    window.location.href = '#/';  // Reset to home as if running a live stream is won't change without being reloaded
   }
 
   async useCaching(checked: boolean) {
@@ -161,22 +168,22 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
           let idx2: number = temperature.lastIndexOf('\'');
           if (idx1 !== -1 && idx2 !== -1) {
             let strTemp: string = temperature.substr(idx1 + 1, idx2 - idx1);
-            this.temperature = parseFloat(strTemp);
-            this.noTemperature = false;
-            if (this.temperature < 50) {
+            this.temperature.set(parseFloat(strTemp));
+            this.noTemperature.set(false);
+            if (this.temperature() < 50) {
               this.tempAlertClass = 'success';
-            } else if (this.temperature < 70) {
+            } else if (this.temperature() < 70) {
               this.tempAlertClass = 'warning';
             } else {
               this.tempAlertClass = 'danger';
             }
           } else {
-            this.noTemperature = false;
+            this.noTemperature.set(false);
           }
         }
         ,
         error: () => {
-          this.noTemperature = true;
+          this.noTemperature.set(true);
           this.tempAlertClass = 'alert-danger';
         }
       });
@@ -218,18 +225,22 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
     window.location.href = '#/getactiveipaddresses';
   }
 
-  openIdleTimeoutDialog(idle: number, timeout: number, count: number): void {
+  openIdleTimeoutDialog(idle: WritableSignal<number>, timeout: WritableSignal<number>, count: number): void {
     let data: any = {};
-    let remainingSecs: number = timeout - count;
-    if (remainingSecs === timeout - 1) {
+    let remainingSecs: number = timeout() - count;
+
+    this.idle.set(idle());
+    this.remainingSecs.set(remainingSecs);
+
+    if (remainingSecs === timeout() - 1) {
       this.idleTimeoutDialogRef = this.dialog.open(IdleTimeoutModalComponent, {
         //  width: '450px',
-        data: {idle: idle, remainingSecs: remainingSecs}
+        data: {idle: this.idle, remainingSecs: this.remainingSecs}
       });
     } else {
       data = this.idleTimeoutDialogRef.componentInstance.data;
-      data.idle = idle;
-      data.remainingSecs = remainingSecs;
+      data.idle = this.idle;
+      data.remainingSecs = this.remainingSecs;
     }
   }
 
@@ -254,7 +265,9 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
    *                                is disabled.
    */
   initializeWebSocketConnection() {
-    let serverUrl: string = (window.location.protocol == 'http:' ? 'ws://' : 'wss://') + window.location.host + '/stomp';
+    const port = window.location.port === '4200' ? '8080' : window.location.port;  // Don't use dev proxy for WebSocket
+
+    let serverUrl: string = (window.location.protocol == 'http:' ? 'ws://' : 'wss://') + window.location.hostname + ':' + port+'/stomp';
 
     this.client = new Client({
       brokerURL: serverUrl,
@@ -273,6 +286,7 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
         });
         this.talkOffSubscription = this.client.subscribe('/topic/talkoff', (message: IMessage) => this.utilsService.talkOff(message));
         this.transportWarningSubscription = this.client.subscribe('/topic/transportStatus', (message: IMessage) => this.utilsService.setTransportStatus(message));
+        this.webTransportAuthTokenSubscription = this.client.subscribe('/topic/webTransportAuthToken', (message: IMessage) => this.utilsService.setWebTransportAuthToken(message));
       },
       debug: () => {
       }
@@ -292,11 +306,30 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.hardwareDecodingCheckBox().checked = hwdc === "true";
 
+    let wt = NavComponent.getCookie("webTransport");
+    if (wt === "") {
+      NavComponent.setCookie("webTransport", "true", 600);
+      wt = "true";
+    }
+    this.webTransportCheckBox().checked = wt === "true";
+    this.utilsService.setUseWebTransport(wt === "true");
+
     let useCaching = NavComponent.getCookie("useCaching");
     if (useCaching === "") {
       NavComponent.setCookie("useCaching", "true", 600);
       useCaching = "false";
     }
+    this.useCachingCheckBox().checked = useCaching === "true";
+
+    if(isDevMode()) {
+      this.utilsService.getCertHashBase64().subscribe((response) => {
+        NavComponent.setCookie("certBase64", response, 600);
+      });
+    } else
+      NavComponent.setCookie("certBase64", "", 600);
+
+    this.utilsService.getCurrentWebTransportAccessToken().subscribe();
+
     this.useCachingCheckBox().checked = useCaching === "true";
 
     // Get the initial core temperature
@@ -376,9 +409,12 @@ export class NavComponent implements OnInit, AfterViewInit, OnDestroy {
     this.messageSubscription.unsubscribe();
     this.logoffSubscription.unsubscribe();
     this.talkOffSubscription.unsubscribe();
+    this.webTransportAuthTokenSubscription.unsubscribe();
     this.client.deactivate({force: false}).then(() => {
     });
   }
 
   protected readonly UtilsService = UtilsService;
 }
+
+export default NavComponent

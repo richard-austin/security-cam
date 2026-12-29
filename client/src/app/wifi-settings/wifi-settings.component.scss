@@ -1,3 +1,6 @@
+@use '@angular/material' as mat;
+@include mat.core();
+
 .wifi-settings-container
 {
   margin-top: 1rem;

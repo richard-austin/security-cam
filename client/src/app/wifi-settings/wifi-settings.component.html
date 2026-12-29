@@ -2,7 +2,7 @@
   <mat-card>
     <mat-card-title>Wi-Fi Settings</mat-card-title>
     <mat-card-content>
-      @if (ethernetConnectionStatus == 'ETHERNET_NOT_IN_USE' && isReady) {
+      @if (ethernetConnectionStatus() === 'ETHERNET_NOT_IN_USE' && isReady()) {
         <div class="alert-warning-embedded">
           <b>You have an Ethernet connection, but you are connecting to the NVR through a Wi-Fi LAN address or a public IP via port forwarding.</b>
           <br><br>
@@ -13,7 +13,7 @@
         </div>
       }
 
-      @if (ethernetConnectionStatus == 'NO_ETHERNET' && isReady) {
+      @if (ethernetConnectionStatus() === 'NO_ETHERNET' && isReady()) {
         <div class="alert-warning-embedded">
           <b>You have no Ethernet connection available.</b>
           <br><br>
@@ -27,42 +27,33 @@
       }
       <app-reporting [embedded]="true"></app-reporting>
       <br>
-        <mat-checkbox [color]="'primary'" [checked]="wifiEnabled"
+        <mat-checkbox [color]="'primary'" [checked]="wifiEnabled()"
           #wifiStatusCheckbox
-          matTooltip="Wi-Fi is currently {{wifiEnabled ? 'enabled' : 'disabled'}}, click to {{wifiEnabled ? 'disable' : 'enable'}}"
+          matTooltip="Wi-Fi is currently {{wifiEnabled() ? 'enabled' : 'disabled'}}, click to {{wifiEnabled() ? 'disable' : 'enable'}}"
           [matTooltipShowDelay]="UtilsService.toolTipDelay"
           matTooltipClass="tooltip"
-          [disabled]="ethernetConnectionStatus != 'ETHERNET_IN_USE'"
+          [disabled]="ethernetConnectionStatus() !== 'ETHERNET_IN_USE'"
           (change)="setWifiStatus($event)">
-          {{wifiEnabled ? 'Disable' : 'Enable'}} Wi-Fi
+          {{wifiEnabled() ? 'Disable' : 'Enable'}} Wi-Fi
         </mat-checkbox>
         <div>
-          <mat-form-field appearance="outline" [style.width.px]="315">
-            @if (!loading) {
-              <mat-label>
-                {{wifiEnabled ? 'Select Wi-Fi Access Point' : 'Wi-Fi Is Off'}}
-              </mat-label>
-            }
-            @if (loading) {
-              <mat-label>
-                <div class="loading-spinner">
-                  <mat-spinner [diameter]="20"></mat-spinner>
-                  Loading..
-                </div>
-              </mat-label>
-            }
-            <mat-select [disabled]="ethernetConnectionStatus != 'ETHERNET_IN_USE' || !wifiEnabled"
-              (selectionChange)="onSelectorChange()"
-              #selector>
-              @for (wifi of wifiList; track wifi) {
-                <mat-option [value]="wifi.ssid">
-                  {{wifi.ssid}}
-                </mat-option>
+          <mat-form-field appearance="outline">
+            <mat-label>{{labelText()}}</mat-label>
+            <mat-select
+              #selector
+              [(value)]="selectedAccessPoint"
+              [disabled]="ethernetConnectionStatus() != 'ETHERNET_IN_USE' || !wifiEnabled()"
+              (selectionChange)="onSelectorChange()">
+              @for (wifi of wifiList(); track wifi.ssid) {
+                <mat-option [value]="wifi.ssid">{{ wifi.ssid }}</mat-option>
               }
             </mat-select>
+            @if (loading()) {
+              <mat-spinner matSuffix [diameter]="20"></mat-spinner>
+            }
           </mat-form-field>
         </div>
-        @if (needPassword) {
+        @if (needPassword()) {
           <div>
             <mat-form-field class="password-field" appearance="outline" [style.width.px]="315">
               <input matInput type="password" [formControl]="getFormControl(enterPasswordForm, 'password')"
@@ -81,15 +72,15 @@
           </div>
         }
         <div class="connect-cancel">
-          <button [disabled]="!wifiEnabled || currentWifiConnection.accessPoint == selector.value || connecting || anyInvalid()"
+          <button [disabled]="!wifiEnabled() || currentWifiConnection.accessPoint() === selector.value || connecting() || anyInvalid()"
             mat-raised-button
             color="warn"
             (click)="connect()">Connect
           </button>
-          @if (needPassword) {
+          @if (needPassword()) {
             <button mat-raised-button color="cancel" (click)="cancelPasswordEntry()">Cancel</button>
           }
-          @if (connecting) {
+          @if (connecting()) {
             <span class="connecting-spinner">
               <mat-spinner [diameter]="25"></mat-spinner>
               Connecting to {{selector.value}}

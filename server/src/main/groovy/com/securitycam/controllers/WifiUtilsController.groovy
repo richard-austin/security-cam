@@ -8,14 +8,12 @@ import com.securitycam.interfaceobjects.ObjectCommandResponse
 import com.securitycam.interfaceobjects.WifiConnectResult
 import com.securitycam.services.LogService
 import com.securitycam.services.WifiUtilsService
-import com.securitycam.validators.SetupWifiValidator
 import groovy.json.JsonOutput
 import jakarta.validation.Valid
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
-import org.springframework.messaging.simp.SimpMessagingTemplate
 import org.springframework.security.access.annotation.Secured
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.*
@@ -23,16 +21,14 @@ import org.springframework.web.bind.annotation.*
 @Controller
 @RequestMapping("/wifiUtils")
 class WifiUtilsController {
-    @Autowired
     WifiUtilsService wifiUtilsService
-
-    @Autowired
-    SetupWifiValidator setupWifiValidator
-
-    @Autowired
-    SimpMessagingTemplate brokerMessagingTemplate
-    @Autowired
     LogService logService
+
+    @Autowired
+    WifiUtilsController(WifiUtilsService wifiUtilsService, LogService logService) {
+        this.wifiUtilsService = wifiUtilsService
+        this.logService = logService
+    }
 
     @Secured(['ROLE_CLOUD', 'ROLE_CLIENT'])
     @PostMapping("/scanWifi")

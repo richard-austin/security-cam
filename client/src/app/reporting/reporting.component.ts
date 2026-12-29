@@ -1,4 +1,4 @@
-import {Component, input, InputSignal, OnInit} from '@angular/core';
+import {Component, input, InputSignal, OnInit, ChangeDetectionStrategy, signal} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgClass } from "@angular/common";
 import {MatButton} from "@angular/material/button";
@@ -15,62 +15,63 @@ export enum styles {success, warning, danger}
 })
 export class ReportingComponent implements OnInit {
   styles: typeof styles = styles;
-  e: HttpErrorResponse | undefined | null;
-  message: string | undefined;
-  style!: styles;
+  e = signal<HttpErrorResponse | undefined | null>(undefined);
+  message = signal<string | undefined>(undefined);
+  style = signal<styles>(styles.success);
   validationErrors!:string[];
-  showMessageInError:boolean = true;
-  showMessageFromMessage: boolean = false;
+  showMessageInError = signal<boolean>(true);
+  showMessageFromMessage = signal<boolean>(false);
   embedded: InputSignal<boolean> = input<boolean>(false);
-  isHTML: boolean = false;
+  isHTML = signal<boolean>(false);
 
   constructor() {
   }
 
   set errorMessage(e: HttpErrorResponse) {
     this.clearMessage();
-    this.message = undefined;
-    this.e = e;
-    this.style = styles.danger;
+    this.message.set(undefined);
+    this.e.set(e);
+    this.style.set(styles.danger);
     this.validationErrors = [];
 
     if (e.status === 400) {
-      this.style = styles.warning;
+      this.style.set(styles.warning);
       for (const key of Object.keys(e.error)) {
           this.validationErrors.push(key + ': ' + e.error[key]);
       }
     } else if (typeof (e.error) !== 'string') {
-      this.showMessageInError = false;
+      this.showMessageInError.set(false);
       if(e.error !== undefined && e.error.text !== undefined) {
         let text: string = e.error.text;
-        this.isHTML = text.startsWith("<!doctype html>");
+        this.isHTML.set(text.startsWith("<!doctype html>"));
       }
 
       if (typeof (e.message) === 'string') {
-          this.showMessageFromMessage = true;
+          this.showMessageFromMessage.set(true);
         }
       }
   }
 
   set successMessage(success: string) {
     this.clearMessage();
-    this.message = success;
-    this.style = styles.success;
+    this.message.set(success);
+    this.style.set(styles.success);
   }
 
   set warningMessage(warning: string) {
     this.clearMessage();
-    this.message = warning;
-    this.style = styles.warning;
+    this.message.set(warning);
+    this.style.set(styles.warning);
   }
 
   dismiss() {
     this.clearMessage();
   }
   private clearMessage() {
-    this.e = undefined;
-    this.message = undefined;
-    this.isHTML = false;
+    this.e.set(undefined);
+    this.e.set(undefined);
+    this.message.set(undefined);
+    this.isHTML.set(false);
   }
 
   ngOnInit(): void {

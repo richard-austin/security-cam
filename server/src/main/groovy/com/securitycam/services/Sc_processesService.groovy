@@ -12,26 +12,21 @@ import groovy.json.JsonSlurper
 import org.springframework.core.env.Environment
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
+import org.w3._2003._05.soap_envelope.Envelope
+
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 @Service
 class Sc_processesService {
-    @Autowired
+
     LogService logService
-    @Autowired
     RestfulInterfaceService restfulInterfaceService
-    @Autowired
+    MediaServer mediaServer
     Config config
-    @Autowired
     UtilsService utilsService
-
-    @Autowired
     Environment environment
-
-    @Autowired
     UserRepository userRepository
-
     OnvifService onvifService
 
     // Set from OnvifService
@@ -40,15 +35,21 @@ class Sc_processesService {
     }
 
     ArrayList<Process> processes
-    ExecutorService processExecutors
-
     boolean running = false
 
     final int ipCheckTimeout = 1000 * 60 * 15  // 15 minutes time between IP checks
     final int emailTimeout = 1000 * 60 * 60  // 1 Hr between sending repeat emails
     Timer ipChangeCheckTimer
 
-    Sc_processesService() {
+    @Autowired
+    Sc_processesService(LogService logService, RestfulInterfaceService restfulInterfaceService, MediaServer mediaServer, Config config, UtilsService utilsService, Environment environment, UserRepository userRepository) {
+        this.logService = logService
+        this.restfulInterfaceService = restfulInterfaceService
+        this.mediaServer = mediaServer
+        this.config = config
+        this.utilsService = utilsService
+        this.environment = environment
+        this.userRepository = userRepository
         processes = new ArrayList()
     }
 
@@ -201,14 +202,21 @@ class Sc_processesService {
             setupIpCheckTimer()
             running = true
             final int startServicesTimeout = 12000
-            processExecutors = Executors.newCachedThreadPool()
-             // Start motion and media servers and reload config to take on any changes
-            RestfulResponse restResponse = restfulInterfaceService.sendRequest("localhost:8000", "/",
-                    "{\"command\": \"start_services\"}",
-                    true, startServicesTimeout)
+            if (environment.getProperty("spring.profiles.active") != "dev") {
+                // Start motion and media servers and reload config to take on any changes
+                RestfulResponse restResponse = restfulInterfaceService.sendRequest("localhost:8000", "/",
+                        "{\"command\": \"start_services\"}",
+                        true, startServicesTimeout)
 
+                if (restResponse.responseCode != 200) {
+                    logService.cam.error("Error starting motion service: ${restResponse.errorMsg}")
+                    response.status = PassFail.FAIL
+                    response.error = restResponse.errorMsg
+                }
+            }
             // Populate the onvif device map so the devices don't have to be created each time a PTZ operation is done
             try {
+                mediaServer.start()
                 onvifService.populateDeviceMap()
                 onvifService.startPullPointEventMonitor()
             }
@@ -216,12 +224,6 @@ class Sc_processesService {
                 logService.cam.warn("${ex.getClass().getName()} in populateDeviceMap: ${ex.getMessage()}")
             }
 
-            if (restResponse.responseCode != 200) {
-                logService.cam.error("Error starting motion service: ${restResponse.errorMsg}")
-                response.status = PassFail.FAIL
-                response.error = restResponse.errorMsg
-            }
-            //     Runtime.getRuntime().exec("pkill --signal SIGHUP motion")
 
         }
         catch (Exception ex) {
@@ -240,20 +242,22 @@ class Sc_processesService {
         try {
             running = false
             final int stopServicesTimeout = 15000
-            RestfulResponse restResponse = restfulInterfaceService.sendRequest("localhost:8000", "/",
-                    "{\"command\": \"stop_services\"}",
-                    true, stopServicesTimeout)
-            if (restResponse.responseCode != 200) {
-                logService.cam.error("Error stopping motion service: ${restResponse.errorMsg}")
-                response.status = PassFail.FAIL
-                response.error = restResponse.errorMsg
+            if (environment.getProperty("spring.profiles.active") != "dev") {
+                RestfulResponse restResponse = restfulInterfaceService.sendRequest("localhost:8000", "/",
+                        "{\"command\": \"stop_services\"}",
+                        true, stopServicesTimeout)
+                if (restResponse.responseCode != 200) {
+                    logService.cam.error("Error stopping motion service: ${restResponse.errorMsg}")
+                    response.status = PassFail.FAIL
+                    response.error = restResponse.errorMsg
+                }
             }
 
+            mediaServer.stop()
             onvifService.stopPullPointEventMonitor()
 
             ipChangeCheckTimer.cancel()
             ipChangeCheckTimer.purge()
-            processExecutors.shutdownNow()
             processes.forEach(process -> {
                 process.descendants().forEach(desc -> desc.destroy())
                 process.destroy()

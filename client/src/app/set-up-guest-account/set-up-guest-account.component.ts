@@ -1,4 +1,4 @@
-import {Component, OnInit, Signal, viewChild} from '@angular/core';
+import {Component, OnInit, Signal, viewChild, signal} from '@angular/core';
 import {AbstractControl, UntypedFormControl, UntypedFormGroup, Validators} from "@angular/forms";
 import {ReportingComponent} from "../reporting/reporting.component";
 import {HttpErrorResponse} from "@angular/common/http";
@@ -14,7 +14,13 @@ import {SharedAngularMaterialModule} from "../shared/shared-angular-material/sha
   imports: [SharedModule, SharedAngularMaterialModule]
 })
 export class SetUpGuestAccountComponent implements OnInit {
-  setupGuestAccountForm!: UntypedFormGroup;
+  setupGuestAccountForm = signal<UntypedFormGroup>(new UntypedFormGroup({
+        enabled: new UntypedFormControl('', []),
+        password: new UntypedFormControl('', [Validators.pattern(/^$|^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,64}$/)]),
+        confirmPassword: new UntypedFormControl('', [this.comparePasswords])
+      }, {updateOn: "change"})
+  );
+
   private originalEnabledState!: boolean
   reporting: Signal<ReportingComponent> = viewChild.required(ReportingComponent);
   private currentEnabledState!: boolean;
@@ -23,7 +29,7 @@ export class SetUpGuestAccountComponent implements OnInit {
   }
 
   submitButtonDisabled(): boolean {
-    let password: string = this.setupGuestAccountForm.controls['password'].value;
+    let password: string = this.setupGuestAccountForm().controls['password'].value;
 
     return this.anyInvalid() ||
       ((this.originalEnabledState === this.currentEnabledState) &&
@@ -31,13 +37,13 @@ export class SetUpGuestAccountComponent implements OnInit {
   }
 
   hasError = (controlName: string, errorName: string): boolean => {
-    return this.setupGuestAccountForm.controls[controlName].hasError(errorName);
+    return this.setupGuestAccountForm().controls[controlName].hasError(errorName);
   }
 
   formSubmitted() {
-    let enabled: AbstractControl = this.setupGuestAccountForm.controls['enabled'];
-    let password: AbstractControl = this.setupGuestAccountForm.controls['password'];
-    let confirmPassword: AbstractControl = this.setupGuestAccountForm.controls['confirmPassword'];
+    let enabled: AbstractControl = this.setupGuestAccountForm().controls['enabled'];
+    let password: AbstractControl = this.setupGuestAccountForm().controls['password'];
+    let confirmPassword: AbstractControl = this.setupGuestAccountForm().controls['confirmPassword'];
 
     this.currentEnabledState = this.originalEnabledState = enabled.value;
 
@@ -46,8 +52,8 @@ export class SetUpGuestAccountComponent implements OnInit {
         this.reporting().successMessage = "Guest account settings changed";
 
         // Clear the password fields
-        this.setupGuestAccountForm.controls['password'].setValue('');
-        this.setupGuestAccountForm.controls['confirmPassword'].setValue('');
+        this.setupGuestAccountForm().controls['password'].setValue('');
+        this.setupGuestAccountForm().controls['confirmPassword'].setValue('');
       },
       error:
         (reason: HttpErrorResponse) => {
@@ -64,7 +70,7 @@ export class SetUpGuestAccountComponent implements OnInit {
   }
 
   invalidPassword() {
-    let passwordCtl: AbstractControl = this.setupGuestAccountForm.controls['password'];
+    let passwordCtl: AbstractControl = this.setupGuestAccountForm().controls['password'];
     let errors: { [key: string]: any } = {pattern: {badPassword: "Password Incorrect"}};
     passwordCtl.setErrors(errors);
     passwordCtl.markAsTouched({onlySelf: true}); //updateValueAndValidity({onlySelf: true, emitEvent: true});
@@ -85,29 +91,23 @@ export class SetUpGuestAccountComponent implements OnInit {
   }
 
   anyInvalid(): boolean {
-    return this.setupGuestAccountForm.invalid;
+    return this.setupGuestAccountForm().invalid;
   }
 
   setEnabled($event: MatCheckboxChange) {
     this.currentEnabledState = $event.checked
-    this.setupGuestAccountForm.controls['enabled'].setValue($event.checked);
+    this.setupGuestAccountForm().controls['enabled'].setValue($event.checked);
   }
 
   async ngOnInit(): Promise<void> {
-    this.setupGuestAccountForm = new UntypedFormGroup({
-      enabled: new UntypedFormControl('', []),
-      password: new UntypedFormControl('', [Validators.pattern(/^$|^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,64}$/)]),
-      confirmPassword: new UntypedFormControl('', [this.comparePasswords])
-    }, {updateOn: "change"});
-
     // Trigger revalidation on confirmPassword when password is changed.
-    this.setupGuestAccountForm.controls['password'].valueChanges.subscribe(() => {
-        this.setupGuestAccountForm.controls['confirmPassword'].updateValueAndValidity();
+    this.setupGuestAccountForm().controls['password'].valueChanges.subscribe(() => {
+        this.setupGuestAccountForm().controls['confirmPassword'].updateValueAndValidity();
       }
     )
-    this.setupGuestAccountForm.markAllAsTouched();
+    this.setupGuestAccountForm().markAllAsTouched();
     this.originalEnabledState = this.currentEnabledState = (await this.utilsService.guestAccountEnabled()).enabled
-    this.setupGuestAccountForm.controls['enabled'].setValue(this.originalEnabledState);
+    this.setupGuestAccountForm().controls['enabled'].setValue(this.originalEnabledState);
   }
 
   protected readonly UtilsService = UtilsService;

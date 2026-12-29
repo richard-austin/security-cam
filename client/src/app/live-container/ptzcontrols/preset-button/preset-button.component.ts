@@ -1,4 +1,4 @@
-import {input, Input, InputSignal} from '@angular/core';
+import {input, Input, InputSignal, ChangeDetectionStrategy} from '@angular/core';
 import {Component, OnInit} from '@angular/core';
 import {Preset, PTZPresetCommand, PTZService} from "../../ptz.service";
 import {Camera} from "../../../cameras/Camera";

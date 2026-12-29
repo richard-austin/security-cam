@@ -6,7 +6,7 @@ import {
   inject,
   OutputEmitterRef,
   input,
-  InputSignal
+  InputSignal,
 } from '@angular/core';
 import {SharedModule} from "../../shared/shared.module";
 import {SharedAngularMaterialModule} from "../../shared/shared-angular-material/shared-angular-material.module";
@@ -259,7 +259,7 @@ export class RecordingSetupComponent implements OnInit, AfterViewInit {
           targetStream.video_height = stream.video_height;
           targetStream.video_width = stream.video_width;
           targetStream.preambleTime = stream.preambleTime;
-          targetStream.rec_num = stream.rec_num;  // Don't really need to do this one as it's set up in FixUpCameras.
+          targetStream.cam_num = stream.cam_num;  // Don't really need to do this one as it's set up in FixUpCameras.
         }
       });
 

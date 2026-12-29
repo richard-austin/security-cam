@@ -51,8 +51,7 @@ export enum RecordingType {none='none', motionService="motionService", ftpTrigge
 export class Recording
 {
   enabled: boolean = false
-  recording_input_url: string = "";
-  recording_src_url: string = "";
+  stream_name: string = "";
   uri: string = "";
   location: string = "";
 }
@@ -73,7 +72,7 @@ export class Stream {
   video_width: number = 0;
   video_height: number = 0;
   recording: Recording = new Recording();
-  rec_num: number = 0;  // Used to give a rec number for the recording URI with motion triggered recordings
+  cam_num: number = 0;  // Used to give a camera number for the recording URI with motion triggered recordings
   preambleTime: number = 0;
 }
 export class CameraParamSpec {

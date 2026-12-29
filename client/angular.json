@@ -23,12 +23,19 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "."
+              ]
+            },
+            "allowedCommonJsDependencies": [
+              "@stomp/stompjs"
+            ],
             "outputPath": {
               "base": "dist/client"
             },
             "index": "src/index.html",
             "polyfills": [
-              "src/polyfills.ts"
             ],
             "tsConfig": "tsconfig.app.json",
             "assets": [

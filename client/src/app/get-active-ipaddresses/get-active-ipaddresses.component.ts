@@ -5,7 +5,8 @@ import {
   inject,
   OnDestroy,
   OnInit,
-  viewChild
+  viewChild,
+  signal
 } from '@angular/core';
 import {IPDetails} from '../shared/IPDetails';
 import {WifiUtilsService} from '../shared/wifi-utils.service';
@@ -25,7 +26,7 @@ export class GetActiveIPAddressesComponent implements OnInit, AfterViewChecked, 
   scrollableContent = viewChild.required<ElementRef<HTMLElement>>('scrollable_content');
   private wifiUtilsService: WifiUtilsService = inject(WifiUtilsService);
   private utils: UtilsService = inject(UtilsService);
-  ipDetails!: IPDetails[];
+  ipDetails = signal<IPDetails[]>([]);
   displayedColumns: string[] = ["IP", "Name", "ConnType", "Device"];
 
   constructor() {
@@ -34,7 +35,7 @@ export class GetActiveIPAddressesComponent implements OnInit, AfterViewChecked, 
   ngOnInit(): void {
     this.wifiUtilsService.getActiveIPAddresses().subscribe({
       next: (result) => {
-        this.ipDetails = result;
+        this.ipDetails.set(result);
       },
       error: reason => {
         this.reporting().errorMessage = reason;

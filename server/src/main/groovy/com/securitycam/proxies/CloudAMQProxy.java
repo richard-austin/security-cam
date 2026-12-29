@@ -123,7 +123,7 @@ public class CloudAMQProxy {
                 stopCloudProxySessionTimer();
                 running = false;
                 cloudProxyExecutor.shutdownNow();
-                webserverReadExecutor.shutdown();
+                webserverReadExecutor.shutdownNow();
                 webserverWriteExecutor.shutdownNow();
                 if (cip != null)
                     cip.stop();

@@ -14,7 +14,6 @@ import com.securitycam.validators.MoveCommandValidator
 import com.securitycam.validators.PtzCommandValidator
 import com.securitycam.validators.PtzPresetsCommandValidator
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.annotation.Secured
@@ -27,10 +26,14 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/ptz")
 class PtzController {
-    @Autowired
     OnvifService onvifService
-    @Autowired
     LogService logService
+
+    @Autowired
+    PtzController(OnvifService onvifService, LogService logService) {
+        this.onvifService = onvifService
+        this.logService = logService
+    }
 
     @Secured(['ROLE_CLIENT', 'ROLE_CLOUD'])
     @PostMapping("/move")

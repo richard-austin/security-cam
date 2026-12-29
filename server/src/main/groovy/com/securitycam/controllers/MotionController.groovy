@@ -43,8 +43,7 @@ enum RecordingType {none, motionService, ftpTriggered, pullPointEventTriggered}
 
 class Recording {
     boolean enabled=false
-    String recording_input_url = ''
-    String recording_src_url=''
+    String stream_name
     String uri=''
     String location=''
 }
@@ -132,14 +131,16 @@ class Camera {
 @RequestMapping("/motion")
 class MotionController
 {
-    @Autowired
     LogService logService
-
-    @Autowired
     MotionService motionService
+    Config config
 
     @Autowired
-    Config config
+    MotionController(LogService logService, MotionService motionService, Config config) {
+        this.logService = logService
+        this.motionService = motionService
+        this.config = config
+    }
 
     /**
      * getMotionEvents: Get the motion events for the given camera.

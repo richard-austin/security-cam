@@ -1,22 +1,21 @@
 /// <reference lib="webworker" />
 
 import {timer} from "rxjs";
+import {Utf8ArrayToStr} from "src/app/shared/utf8-array-to-str";
 
-//
-// Notes:-
-//  Audio latency is increased in ffmpeg when video is present (even if the video and audio output streams are separate but
-//  under the same tee pseudo muxer) because ffmpeg is keeping the AV timestamps in line.
-//  I tested with only an audio stream, and the audio latency was then the same as with the RTSPToWebRTC demo, otherwise
-//  with video too, there is an increase in this latency by a fraction of a second.
-// See also notes in audio-stream.ts
-//
 let audioFeeder: AudioWorker;
+let writer: WritableStreamDefaultWriter<AudioData>;
+
 addEventListener('message', ({data}) => {
   if (data.url) {
     // @ts-ignore
     if (typeof AudioDecoder !== 'undefined') {
-      audioFeeder = new AudioWorker(data.url);
-      audioFeeder.setUpWSConnection();
+      const url: string = data.url;
+      audioFeeder = new AudioWorker(url, data.certHashBase64);
+      if(url.startsWith("http")) // Or https
+        audioFeeder.setUpWebTransportConnection().then();
+      else
+        audioFeeder.setUpWSConnection();
     } else {
       let sub = timer(1000).subscribe(() => {
         sub.unsubscribe();
@@ -25,6 +24,9 @@ addEventListener('message', ({data}) => {
     }
   } else if (data.close && audioFeeder)
     audioFeeder.close();
+  else {
+    writer = data.getWriter();
+  }
 });
 
 class AudioWorker {
@@ -32,7 +34,8 @@ class AudioWorker {
   private audioDecoder = new AudioDecoder({
     // @ts-ignore
     output: async (frame: AudioData) => {
-      postMessage(frame, [frame]);
+      await writer.write(frame);
+      await writer.ready;
       frame.close();
     },
     error: (e: DOMException) => {
@@ -49,10 +52,13 @@ class AudioWorker {
   private readonly url!: string;
   private timeout!: NodeJS.Timeout;
   private ws!: WebSocket;
+  private webTransport!: WebTransport;
   private noRestart: boolean = false;
   private started = false;
+  private readonly certHashBase64: string;
 
-  constructor(url: string) {
+  constructor(url: string, certHashBase64: string) {
+    this.certHashBase64 = certHashBase64;
     this.url = url;
   }
 
@@ -77,17 +83,7 @@ class AudioWorker {
 
     this.ws.onmessage = async (event: MessageEvent) => {
       if (!this.started) {
-        let array = new Uint8Array(event.data)
-        if (array[0] === 9) {
-          let decoded_arr = array.slice(1);
-          let audioInfo = JSON.parse(this.Utf8ArrayToStr(decoded_arr));
-          this.config.codec = audioInfo.codec_name == "aac" ? "mp4a.40.2" : "alaw";
-          this.config.sampleRate = parseInt(audioInfo.sample_rate);
-          this.audioDecoder.configure(this.config);
-          console.log('first audio packet with codec data: ' + this.config.codec);
-          this.started = true;
-        } else
-          console.error("No audio codec was found")
+        this.setUpDecoder(event.data);
       } else {
         // @ts-ignore
         const eac = new EncodedAudioChunk({
@@ -102,6 +98,54 @@ class AudioWorker {
     };
   }
 
+  async setUpWebTransportConnection() {
+    const options: WebTransportOptions = {};
+    console.log("certHashBase64: "+this.certHashBase64);
+    if (this.certHashBase64 !== "") {
+      const binaryHash = Uint8Array.from(atob(this.certHashBase64), (c) => c.charCodeAt(0));
+      options.serverCertificateHashes = [{algorithm: 'sha-256', value: binaryHash}];
+    }
+
+    this.webTransport = new WebTransport(this.url, options);
+    await this.webTransport.ready;
+
+    const reader = this.webTransport.datagrams.readable.getReader();
+
+    try {
+      while (true) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        if (!this.started) {
+          this.setUpDecoder(value);
+        } else {
+          // @ts-ignore
+          const eac = new EncodedAudioChunk({
+            type: 'key',
+            timestamp: (performance.now()) * 1000,
+            duration: 1,
+            data: value,
+          });
+          this.audioDecoder.decode(eac)
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  setUpDecoder(packet: any) {
+    let array = new Uint8Array(packet);
+    if (array[0] === 9) {
+      let decoded_arr = array.slice(1);
+      let audioInfo = JSON.parse(Utf8ArrayToStr(decoded_arr));
+      this.config.codec = audioInfo.codec_name == "aac" ? "mp4a.40.2" : "alaw";
+      this.config.sampleRate = parseInt(audioInfo.sample_rate);
+      this.audioDecoder.configure(this.config);
+      console.log('first audio packet with codec data: ' + this.config.codec+" sample rate: "+this.config.sampleRate);
+      this.started = true;
+    } else
+      console.error("No audio codec was found")
+  }
   resetTimeout = () => {
     clearTimeout(this.timeout);
     this.timeout = setTimeout(() => {
@@ -123,17 +167,7 @@ class AudioWorker {
       this.audioDecoder.close();
     if (this.ws)
       this.ws.close();
-  }
-
-  Utf8ArrayToStr(array: Uint8Array): string {
-    let out, i, len;
-    out = '';
-    len = array.length;
-    i = 0;
-    while (i < len) {
-      out += String.fromCharCode(array[i]);
-      ++i;
-    }
-    return out;
+    if(this.webTransport)
+      this.webTransport.close();
   }
 }

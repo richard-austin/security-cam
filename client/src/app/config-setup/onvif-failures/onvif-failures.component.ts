@@ -5,7 +5,8 @@ import {
   InputSignal,
   OnInit,
   output,
-  OutputEmitterRef
+  OutputEmitterRef,
+  signal, model, inject, computed
 } from '@angular/core';
 import {CameraService} from "../../cameras/camera.service";
 import {Camera} from "../../cameras/Camera";
@@ -27,7 +28,9 @@ import {UtilsService} from "../../shared/utils.service";
   standalone: true
 })
 export class OnvifFailuresComponent implements OnInit, AfterViewInit {
-  failures: InputSignal<Map<string, string>> = input.required<Map<string, string>>();
+  failedList = model.required<Map<string, string>>();
+  hasFailed = model.required<boolean>();
+
   cameras: InputSignal<Map<string, Camera>> = input.required<Map<string, Camera>>();
   reporting: InputSignal<ReportingComponent> = input.required<ReportingComponent>();
   fixUpCamerasData: OutputEmitterRef<void> = output<void>();
@@ -36,63 +39,78 @@ export class OnvifFailuresComponent implements OnInit, AfterViewInit {
   failControls!: UntypedFormArray;
   onvifUserName: string = "";
   onvifPassword: string = "";
-  gettingCameraDetails: boolean = false;
+  gettingCameraDetails = signal<boolean>(false);
+  private dataSource  = computed(() => Array.from(this.failedList()))
   onvifUrl!: string;
 
   readonly displayedColumns: string[] = ['onvifUrl', 'error', 'onvifUser', 'onvifPassword', 'discover'];
+  private cameraSvc = inject(CameraService);
 
-  constructor(private cameraSvc: CameraService) {
+  constructor() {
   }
 
   discover(onvifUrl: string, onvifUserName: string, onvifPassword: string) {
-    this.gettingCameraDetails = true;
+    this.gettingCameraDetails.set(true);
     this.onvifUrl = onvifUrl
     this.cameraSvc.discoverCameraDetails(onvifUrl, onvifUserName, onvifPassword).subscribe({
       next: (result: { cam: Camera, failed: Map<string, string> }) => {
         if (result.failed.size == 1) {
           const fKey = result.failed.keys().next().value;
-          // if (this.failures() === undefined)
-          //   this.failures = result.failed;
-          /*else */if (fKey !== undefined && !this.failures().has(fKey)) {
+          if (fKey !== undefined && !this.failedList().has(fKey)) {
             const fVal = result.failed.values().next().value;
-            if (fVal !== undefined)
-              this.failures().set(fKey, fVal);
+            if (fVal !== undefined) {
+              // 1. Create a new Map reference so the model signal detects the change
+              const updatedFailures = new Map(this.failedList());
+              updatedFailures.set(fKey, fVal);
+              this.failedList.set(updatedFailures);
+              this.hasFailed.set(this.failedList().size > 0);
+            }
           }
         }
         if (result.cam !== undefined) {
           this.cameras().set('camera' + (this.cameras().size + 1), result.cam);
           this.fixUpCamerasData.emit();
-          this.failures().delete(onvifUrl);
-          // if(this.failures.size == 0)
-          //     this.failures = undefined;
+
+          // 1. Create a new Map reference so the model signal detects the change
+          const updatedFailures = new Map(this.failedList());
+          updatedFailures.delete(onvifUrl);
+          this.failedList.set(updatedFailures);
+
+          // 2. Refresh the child's table/controls if items remain
+          if (updatedFailures.size > 0) {
+            this.setupTableFormControls();
+          }
+
+          // 3. Update hasFailed LAST (setting this to false will destroy this component via @if)
+          this.hasFailed.set(updatedFailures.size > 0);
         } else {
           let msg = "Couldn't get camera details: - ";
           if (result.failed !== undefined && result.failed.size > 0)
             msg += result.failed.entries().next().value
           this.reporting().warningMessage = msg
         }
-        this.gettingCameraDetails = false;
+        this.gettingCameraDetails.set(false);
       },
       error:
         reason => {
-          this.gettingCameraDetails = false;
+          this.gettingCameraDetails.set(false);
           this.reporting().errorMessage = reason;
         }
     });
   }
 
   setupTableFormControls() {
-    this.list$ = new BehaviorSubject<[string, string][]>(Array.from(this.failures()));
+    this.list$ = new BehaviorSubject<[string, string][]>(this.dataSource());
     const toFailureGroups = this.list$.value.map(camera => {
       return new UntypedFormGroup(
         {
           onvifUserName: new UntypedFormControl({
             value: this.onvifUserName,
-            disabled: this.gettingCameraDetails
+            disabled: this.gettingCameraDetails()
           }, [Validators.maxLength(20), Validators.minLength(0), Validators.pattern(/^[a-zA-Z0-9](_(?!([._]))|\.(?!([_.]))|[a-zA-Z0-9]){3,18}[a-zA-Z0-9]$/)]),
           onvifPassword: new UntypedFormControl({
             value: this.onvifPassword,
-            disabled: this.gettingCameraDetails
+            disabled: this.gettingCameraDetails()
           }, [Validators.maxLength(25), Validators.minLength(0), Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,64}$/)])
         });
     });
@@ -129,10 +147,10 @@ export class OnvifFailuresComponent implements OnInit, AfterViewInit {
   // }
 
   ngAfterViewInit(): void {
-    this.setupTableFormControls();
   }
 
   ngOnInit(): void {
+    this.setupTableFormControls();
   }
 
   protected readonly UtilsService = UtilsService;

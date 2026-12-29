@@ -1,4 +1,14 @@
-import {AfterViewInit, Component, OnDestroy, OnInit, Signal, viewChild, ViewChild} from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  OnDestroy,
+  OnInit,
+  Signal,
+  viewChild,
+  ViewChild,
+  ChangeDetectionStrategy,
+  signal
+} from '@angular/core';
 import {SetCameraParams, UtilsService} from '../shared/utils.service';
 import {CameraService, cameraType} from '../cameras/camera.service';
 import {Camera, CameraParams} from '../cameras/Camera';
@@ -78,7 +88,7 @@ export class CameraParamsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   cameraTypes: typeof cameraType = cameraType;
   cameraParams!: CameraParams;
-  downloading: boolean = true;
+  downloading = signal<boolean>(true);
   camControlFormGroup!: UntypedFormGroup;
   isGuest: boolean = true;
   _reboot: boolean = false;
@@ -86,11 +96,11 @@ export class CameraParamsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private getCameraParams() {
     this.reporting().dismiss();
-    this.downloading = true;
+    this.downloading.set(true);
     if (this.cam && this.cam.address !== undefined && this.cam.cameraParamSpecs.uri !== undefined) {
       this.utils.cameraParams(this.cam.address, this.cam.cameraParamSpecs.uri, this.cam.cameraParamSpecs.params).subscribe({
         next: result => {
-          this.downloading = false;
+          this.downloading.set(false);
           this.cameraParams = result;
           // Show the current IR setting
           if (this.camType() === cameraType.sv3c) {
@@ -120,7 +130,7 @@ export class CameraParamsComponent implements OnInit, AfterViewInit, OnDestroy {
           } else {
             this.reporting().errorMessage = reason;
           }
-          this.downloading = false;
+          this.downloading.set(false);
         }
       });
     }
@@ -128,7 +138,7 @@ export class CameraParamsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   updateParams() {
     this.reporting().dismiss();
-    this.downloading = true;
+    this.downloading.set(true);
     let params: SetCameraParams = this.camType() === this.cameraTypes.sv3c ?
       new SetCameraParams(this.cam.cameraParamSpecs.camType,
         this.cam.address,
@@ -147,7 +157,7 @@ export class CameraParamsComponent implements OnInit, AfterViewInit, OnDestroy {
         this.lampStatus.value);
     this.utils.setCameraParams(params).subscribe({
       next: () => {
-        this.downloading = false;
+        this.downloading.set(false);
         this._confirmReboot = this._reboot = false;
         this.reporting().successMessage = 'Update Successful';
 
@@ -162,7 +172,7 @@ export class CameraParamsComponent implements OnInit, AfterViewInit, OnDestroy {
         this._reboot = this._confirmReboot = false;
       },
       error: reason => {
-        this.downloading = false;
+        this.downloading.set(false);
         this._reboot = this._confirmReboot = false;
         this._confirmReboot = this._reboot = false;
         this.reporting().errorMessage = reason;

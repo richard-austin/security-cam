@@ -1,4 +1,12 @@
-import {Component, input, InputSignal, OnInit, Signal, viewChildren} from '@angular/core';
+import {
+  Component,
+  input,
+  InputSignal,
+  OnInit,
+  Signal,
+  viewChildren,
+  inject, signal
+} from '@angular/core';
 import {MatSlideToggle, MatSlideToggleChange} from '@angular/material/slide-toggle';
 import {Camera} from 'src/app/cameras/Camera';
 import {ReportingComponent} from 'src/app/reporting/reporting.component';
@@ -21,13 +29,16 @@ export class PTZControlsComponent implements OnInit {
   slideToggles: Signal<readonly MatSlideToggle[]> = viewChildren(MatSlideToggle);
 
   eMoveDirections: any = eMoveDirections;
-  savePreset: boolean = false;
-  clearPreset: boolean = false;
-  isGuest: boolean = true;
-  maxPresets: number = 0;
+  savePreset = signal<boolean>(false);
+  clearPreset = signal<boolean>(false);
+  isGuest = signal<boolean>(true);
+  maxPresets = signal<number>(0);
   presetsInfo!: PTZPresetsInfoResponse;
 
-  constructor(private utils: UtilsService, private ptzService: PTZService) {
+  private utils = inject(UtilsService);
+  private ptzService = inject(PTZService);
+
+  constructor() {
   }
 
   // ngFor counter for preset buttons
@@ -36,44 +47,45 @@ export class PTZControlsComponent implements OnInit {
   }
 
   presetsTooltip(presetNbr: number): string {
-    return this.savePreset ? "Save the current view to preset " + presetNbr :
-      this.clearPreset ? "Clear the saved position from preset " + presetNbr :
+    return this.savePreset() ? "Save the current view to preset " + presetNbr :
+      this.clearPreset() ? "Clear the saved position from preset " + presetNbr :
         "Move the view to the saved position in preset " + presetNbr;
   }
 
   presetSaveSwitchChanged($event: MatSlideToggleChange) {
-    this.savePreset = $event.checked;
+    this.savePreset.set($event.checked);
   }
 
   clearPresetSwitchChanged($event: MatSlideToggleChange) {
-    this.clearPreset = $event.checked;
+    this.clearPreset.set($event.checked);
   }
 
   presetButtonPressed() {
     this.slideToggles().forEach(slideToggle => {
       slideToggle.checked = false;
     })
-    this.clearPreset = this.savePreset = false;
+    this.clearPreset.set(false);
+    this.savePreset.set(false);
   }
 
   presetFunctionDescription(): string {
-    return this.savePreset ? "Click a preset button to save the current view to that preset " :
-      this.clearPreset ? "Click a preset button to Clear the saved position from that preset " :
+    return this.savePreset() ? "Click a preset button to save the current view to that preset " :
+      this.clearPreset() ? "Click a preset button to Clear the saved position from that preset " :
         "Click a preset button to move the camera to the saved position";
   }
 
   presetOperation(): ePresetOperations {
-    return this.savePreset ? ePresetOperations.saveTo :
-      this.clearPreset ? ePresetOperations.clearFrom :
+    return this.savePreset() ? ePresetOperations.saveTo :
+      this.clearPreset() ? ePresetOperations.clearFrom :
         ePresetOperations.moveTo;
   }
 
   ngOnInit(): void {
-    this.isGuest = this.utils.isGuestAccount;
+    this.isGuest.set(this.utils.isGuestAccount);
     this.ptzService.ptzPresetsInfo(new PTZPresetsInfoCommand(this.camera())).subscribe({
       next: (result) => {
         this.presetsInfo = result;
-        this.maxPresets = result.maxPresets > 32 ? 32 : this.presetsInfo.maxPresets;
+        this.maxPresets.set(result.maxPresets > 32 ? 32 : this.presetsInfo.maxPresets);
       },
       error: reason => {
         this.reporting().errorMessage = reason;

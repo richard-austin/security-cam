@@ -16,14 +16,18 @@ import java.nio.file.Paths
 @Transactional
 @Service
 class ConfigurationUpdateService {
-    @Autowired
     CamService camService
-    @Autowired
     Sc_processesService sc_processesService
-    @Autowired
     LogService logService
-    @Autowired
     Config config
+
+    @Autowired
+    ConfigurationUpdateService(CamService camService, Sc_processesService sc_processesService, LogService logService, Config config) {
+        this.camService = camService
+        this.sc_processesService = sc_processesService
+        this.logService = logService
+        this.config = config
+    }
 
     /**
      * generateConfigs: Update all configuration files from the current cameras.json file. (cameras_dev.json in development mode)
