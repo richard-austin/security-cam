@@ -18,7 +18,7 @@ export class CreateUserAccountContainerComponent implements OnInit, AfterViewIni
   cuaframeEl: Signal<ElementRef<HTMLIFrameElement>> = viewChild.required('cuaframe');
   cuaframe = signal<HTMLIFrameElement | undefined>(undefined);
 
-  height!: number;
+  height = signal<number>(0);
   iframeEventsHandle!: Subscription;
 
   constructor() { }
@@ -28,7 +28,7 @@ export class CreateUserAccountContainerComponent implements OnInit, AfterViewIni
 
   ngAfterViewInit(): void {
     this.cuaframe.set(this.cuaframeEl().nativeElement);
-    this.height = window.outerHeight - 70;
+    this.height.set(window.outerHeight - 70);
 
     // Subscribe to mousemove, mousedown and keydown events on the create user account iframe
     //  and dispatch them to this application to keep the idle timer from timeing out
