@@ -1,5 +1,13 @@
 const PROXY_CONFIG = [
-  {  context: [
+  {
+    context: ["/audio"],
+    target: "http://localhost:8080",
+    ws: true,
+    changeOrigin: true,
+    secure: false
+  },
+  {
+    context: [
       "/application/",
       "/assets/",
       "/cam/",
@@ -11,17 +19,16 @@ const PROXY_CONFIG = [
       "/wifiUtils/",
       "/cloudProxy/",
       "/ptz/",
-      "/audio/",
       "/login/",
       "/dc/",
       "/cua/",
       "/error"
     ],
     target: "http://localhost:8080/",
-    ws: true,
+    ws: false,
     changeOrigin: false,
     secure: false
   }
-]
+];
 
 module.exports = PROXY_CONFIG;

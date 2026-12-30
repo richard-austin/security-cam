@@ -17,6 +17,13 @@ import io.netty.channel.socket.nio.NioSocketChannel
 import io.netty.handler.codec.http.HttpObjectAggregator
 import io.netty.handler.codec.rtsp.RtspDecoder
 import io.netty.handler.codec.rtsp.RtspEncoder
+import org.bytedeco.ffmpeg.global.avcodec
+import org.bytedeco.ffmpeg.global.avutil
+import org.bytedeco.javacv.FFmpegFrameGrabber
+import org.bytedeco.javacv.FFmpegFrameRecorder
+import org.bytedeco.javacv.FFmpegLogCallback
+import org.bytedeco.javacv.Frame
+
 
 import java.util.concurrent.BlockingQueue
 import java.util.concurrent.LinkedTransferQueue
@@ -30,11 +37,13 @@ class RtspClient {
     private final Camera cam
     private final String url
     private final boolean discoveryMode
+    private volatile boolean isStreaming = false
+    private Thread audioStreamThread
+
     Channel ch
     EventLoopGroup workerGroup
     LogService logService
 
-    Process audioOutProc
     BackchannelClientHandler handler = null
     final BlockingQueue awaitLock = new LinkedTransferQueue<ObjectCommandResponse>()
     final ObjectCommandResponse response = new ObjectCommandResponse()
@@ -91,37 +100,52 @@ class RtspClient {
                                 socket.connect(InetAddress.getByName("8.8.8.8"), 10002)
                                 localAddr = socket.getLocalAddress().getHostAddress()
                             }
-                            final
 
-                            def audioEncoding = h.getRTPAudioEncoding() == "PCMU" ? "pcm_mulaw" :
-                                    h.getRTPAudioEncoding() == "PCMA" ? "pcm_alaw" : "copy"
-                            // Start ffmpeg to transcode and transfer the audio data
-                            List<String> command = new ArrayList()
-                            command.add("/usr/bin/ffmpeg")
-                            command.add("-loglevel")
-                            command.add("info")
-                            command.add("-i")
-                            command.add("tcp://localhost:8881")
-                            // silenceremove prevents ffmpeg starting output until the input sound exceeds the given level. I'm
-                            //  not sure this is helpful. Will need to reassess when I next have an audio backchannel device handy.
-//                            command.add("-af")
-//                            command.add("silenceremove=1:0:-50dB")
-                            command.add("-c:a")
-                            command.add(audioEncoding)
-                            command.add("-ar")
-                            command.add("${h.getRTPAudioClockRate()}".toString())
-                            command.add("-ac")
-                            command.add("1")
-                            command.add("-f")
-                            command.add("rtp")
-                            command.add("rtp://${host}:${h.getServerPort()}?localaddr=${localAddr}&localport=${h.vacantPorts.port1}&streamtype=unicast".toString())
+                            // Route FFmpeg's internal C logs to your SLF4J/logging framework
+                            FFmpegLogCallback.set()
+                            avutil.av_log_set_level(avutil.AV_LOG_INFO)
 
-                            audioOutProc = new ProcessBuilder(command).start()
-                            BufferedReader reader = audioOutProc.errorReader()
-                            String line
-                            new Thread().start(() -> {
-                                while ((line = reader.readLine()) != null) {
-                                    logService.getCam().info(line)
+                            int localPort = h.vacantPorts.port1 as int
+                            int targetSampleRate = h.getRTPAudioClockRate().toString().toInteger()
+                            String encoding = h.getRTPAudioEncoding()
+                            String inputUrl = "tcp://localhost:8881"
+                            String outputUrl = "rtp://${host}:${h.getServerPort()}?localaddr=${localAddr}&localrtpport=${localPort}&streamtype=unicast"
+
+                            logService.cam.info("Starting backchannel: port=${localPort}, targetSampleRate=${targetSampleRate}, encoding=${encoding}, url=${outputUrl}")
+
+                            isStreaming = true
+                            audioStreamThread = Thread.start(() -> {
+                                FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(inputUrl)
+                                FFmpegFrameRecorder recorder = new FFmpegFrameRecorder(outputUrl, 1)
+
+                                try {
+                                    grabber.setOption("probesize", "32")
+                                    grabber.setOption("analyzeduration", "0")
+                                    grabber.start()
+
+                                    recorder.setFormat("rtp")
+                                    recorder.setSampleRate(targetSampleRate)
+                                    recorder.setAudioChannels(1)
+                                    recorder.setAudioCodec(encoding == "PCMU" ? avcodec.AV_CODEC_ID_PCM_MULAW : avcodec.AV_CODEC_ID_PCM_ALAW)
+
+                                    recorder.start()
+                                    logService.cam.info("Recorder started with sampleRate=${recorder.getSampleRate()}")
+
+                                    Frame frame = null
+                                    while (isStreaming && (frame = grabber.grabSamples()) != null) {
+                                        if (frame.samples != null && frame.samples.length > 0) {
+                                            recorder.recordSamples(frame.sampleRate, frame.audioChannels, frame.samples)
+                                        }
+                                    }
+                                } catch (Exception e) {
+                                    logService.getCam().error("Error during JavaCV RTP audio streaming", e)
+                                } finally {
+                                    try {
+                                        recorder?.stop()
+                                        recorder?.release()
+                                        grabber?.stop()
+                                        grabber?.release()
+                                    } catch (Exception ignored) {}
                                 }
                             })
 
@@ -166,15 +190,10 @@ class RtspClient {
     void stop() {
         handler.endSession()
         // Stop the ffmpeg process
-        if (audioOutProc) {
-            def proc = new ProcessBuilder("kill", "-INT", audioOutProc.pid().toString()).start()
-            if (!proc.waitFor(2, TimeUnit.SECONDS)) {
-                // OK so it won't die so get out the heavy mob
-                new ProcessBuilder("kill", "-KILL", audioOutProc.pid().toString()).start()
-                proc.waitFor()
-            }
-        }
-        ch?.close()?.sync()
+        isStreaming = false
+        if(audioStreamThread)
+            audioStreamThread.join()
+         ch?.close()?.sync()
         workerGroup.shutdownGracefully()
     }
 }
