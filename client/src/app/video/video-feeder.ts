@@ -4,10 +4,6 @@ import {Utf8ArrayToStr} from "src/app/shared/utf8-array-to-str";
 export class VideoFeeder {
   private decoder!: VideoDecoder;
   private firstKeyFrameReceived: boolean = false;
-  private buffer = new Uint8Array();
-
-  private largeBuffers: Uint8Array[] = [];
-  private bufferInUse = false;
   private timeout!: NodeJS.Timeout;
   private readonly url!: string;
   private readonly h264HardwareDecoding!: boolean;
@@ -26,133 +22,6 @@ export class VideoFeeder {
     this.certBase64 = certBase64;
     this.h264HardwareDecoding = h264HardwareDecoding === "true";
     this.url = url;
-  }
-
-  setupDecoder(): void {
-    this.firstKeyFrameReceived = false;
-    this.decoder = new VideoDecoder({
-      output: async (frame) => {
-        await this.videoWriter.write(frame);
-        await this.videoWriter.ready;
-        postMessage({heartbeat: true});
-        frame.close();
-      },
-      error: (e) => {
-        console.warn("Video decoder:" + e.message);
-        this.setupDecoder();
-      },
-    });
-  }
-
-  configSupported!: VideoDecoderSupport;
-
-  setUpWebsocketConnection() {
-    this.isHEVC = false;
-    this.ws = new WebSocket(this.url);
-    this.ws.binaryType = 'arraybuffer';
-    this.ws.onmessage = (event: MessageEvent) => {
-      if (!this.started) {
-        let array = new Uint8Array(event.data)
-        if (array[0] === 9) {
-          let decoded_arr = array.slice(1);
-          this.codec = Utf8ArrayToStr(decoded_arr);
-          this.isHEVC = this.codec.includes("hvc1")
-          console.log('first video packet with codec data: ' + this.codec);
-          this.started = true;
-        } else
-          console.error("No video codec was found")
-      } else {
-        this.processChunk(event.data).then();
-      }
-    };
-
-    this.ws.onerror = (ev) => {
-      postMessage({warningMessage: "An error occurred with the video feeder websocket connection"});
-    }
-
-    this.ws.onclose = (ev) => {
-      if (this.noRestart) {
-        postMessage({closed: true})
-        this.decoder.close();
-      }
-      console.warn("The video feed websocket was closed: " + ev.reason)
-    }
-
-    this.timeout = setTimeout(() => {
-      this.timedOut();
-    }, 6000)
-
-  }
-
-  close() {
-    this.noRestart = true;
-    if (this.decoder)
-      this.decoder.close()
-    if (this.ws)
-      this.ws.close()
-  }
-
-  async processWebTransportChunk(value: ArrayBuffer): Promise<void> {
-    this.resetTimeout();
-    this.buffer = new Uint8Array(value);
-    const isStartFrame = this.isStartFrame(this.buffer);
-    const isKeyFrame = isStartFrame ? this.isKeyFrame(this.buffer) : false;
-
-    if (isKeyFrame) {
-      this.firstKeyFrameReceived = true;
-    }
-
-    if (this.firstKeyFrameReceived) {
-      await this.processMessage(this.buffer, isKeyFrame);
-    }
-  }
-
-  onStreamMessage = async (data: Uint8Array) => {
-    if (!this.started) {
-      let array = data;
-      if (data instanceof Uint8Array)
-        if (array[0] === 9) {
-          let decoded_arr = array.slice(1);
-          this.codec = Utf8ArrayToStr(decoded_arr);
-          this.isHEVC = this.codec.includes("hvc1")
-          console.log('first video packet with codec data: ' + this.codec);
-          this.started = true;
-        } else
-          console.error("No video codec was found")
-    } else {
-      await this.processWebTransportChunk(data.buffer as ArrayBuffer);
-    }
-  }
-
-  webTransportClient!: UniStreamWebTransportClient
-
-  setUpWebTransportConnection() {
-    this.webTransportClient = new UniStreamWebTransportClient(this.url, this.onStreamMessage)
-    if (this.certBase64 === "")
-      this.webTransportClient.connect().then(() => {
-        console.log("Connected");
-      });
-    else
-      this.webTransportClient.connect(this.certBase64).then(() => {
-        console.log("Connected");
-      });
-  }
-
-  resetTimeout() {
-    clearTimeout(this.timeout);
-    this.timeout = setTimeout(() => {
-      this.timedOut();
-    }, 1000)
-  }
-
-  timedOut() {
-    if (this.configSupported && this.configSupported.supported) {
-      console.error("Video feed from websocket has stopped ...");
-      if (this.ws)
-        this.ws.close();
-      if (this.decoder)
-        this.decoder.close()
-    }
   }
 
   readonly hevcStart: Uint8Array = new Uint8Array([0x00, 0x00, 0x01]);
@@ -199,8 +68,50 @@ export class VideoFeeder {
       return nalType === 5 || nalType === 7;
     }
   }
-  // Track whether the current buffered multi-packet frame is a keyframe
-  private currentBufferIsKeyFrame = false;
+
+  close() {
+    this.noRestart = true;
+    if (this.decoder)
+      this.decoder.close()
+    if (this.ws)
+      this.ws.close()
+  }
+
+  async processChunk(value: Uint8Array): Promise<void> {
+    this.resetTimeout();
+    const isStartFrame = this.isStartFrame(value);
+    const isKeyFrame = isStartFrame ? this.isKeyFrame(value) : false;
+
+    if (isKeyFrame) {
+      this.firstKeyFrameReceived = true;
+    }
+
+    if (this.firstKeyFrameReceived) {
+      if (isStartFrame) {
+        await this.processMessage(value, isKeyFrame);
+      } else {
+        console.error("Video processing: malformed message received");
+      }
+    }
+  }
+
+  onStreamMessage = async (data: Uint8Array) => {
+    if (!this.started) {
+      let array = data;
+      if (array[0] === 9) {
+        let decoded_arr = array.slice(1);
+        this.codec = Utf8ArrayToStr(decoded_arr);
+        this.isHEVC = this.codec.includes("hvc1")
+        console.log('first video packet with codec data: ' + this.codec);
+        this.started = true;
+      } else
+        console.error("No video codec was found")
+    } else {
+      await this.processChunk(data);
+    }
+  }
+
+  webTransportClient!: UniStreamWebTransportClient
 
   processMessage = async (data: Uint8Array, isKeyFrame: boolean): Promise<void> => {
     if (this.decoder.state !== "configured") {
@@ -214,7 +125,7 @@ export class VideoFeeder {
         this.decoder.configure(config);
       } else {
         this.ws.close(4000, "Codec not supported");
-        postMessage({ warningMessage: "The codec string " + this.codec + " is not supported on this browser" });
+        postMessage({warningMessage: "The codec string " + this.codec + " is not supported on this browser"});
       }
     }
 
@@ -229,53 +140,76 @@ export class VideoFeeder {
     }
   };
 
-  async putLargeFrames(): Promise<void> {
-    if (this.largeBuffers.length > 0) {
-      let totalLength = 0;
-      this.largeBuffers.forEach((element: Uint8Array) => {
-        totalLength += element.length;
-      });
-      let offset = 0;
-      const mergedArray = new Uint8Array(totalLength);
-      this.largeBuffers.forEach((element: Uint8Array) => {
-        mergedArray.set(element, offset);
-        offset += element.length;
-      });
-      this.largeBuffers = [];
-      await this.processMessage(mergedArray, this.currentBufferIsKeyFrame);
-    }
+  setupDecoder(): void {
+    this.firstKeyFrameReceived = false;
+    this.decoder = new VideoDecoder({
+      output: async (frame) => {
+        await this.videoWriter.write(frame);
+        await this.videoWriter.ready;
+        postMessage({heartbeat: true});
+        frame.close();
+      },
+      error: (e) => {
+        console.warn("Video decoder:" + e.message);
+        this.setupDecoder();
+      },
+    });
   }
 
-  async processChunk(value: ArrayBuffer): Promise<void> {
-    this.resetTimeout();
-    this.buffer = new Uint8Array(value);
-    const isStartFrame = this.isStartFrame(this.buffer);
-    const isKeyFrame = isStartFrame ? this.isKeyFrame(this.buffer) : false;
+  configSupported!: VideoDecoderSupport;
 
-    if (isKeyFrame) {
-      this.firstKeyFrameReceived = true;
+  setUpWebsocketConnection() {
+    this.isHEVC = false;
+    this.ws = new WebSocket(this.url);
+    this.ws.binaryType = 'arraybuffer';
+    this.ws.onmessage = async (event: MessageEvent) => {
+      await this.onStreamMessage(new Uint8Array(event.data));
+    };
+
+    this.ws.onerror = (ev) => {
+      postMessage({warningMessage: "An error occurred with the video feeder websocket connection"});
     }
 
-    if (this.firstKeyFrameReceived) {
-      if (isStartFrame && this.bufferInUse) {
-        await this.putLargeFrames();
-        this.bufferInUse = false;
+    this.ws.onclose = (ev) => {
+      if (this.noRestart) {
+        postMessage({closed: true})
+        this.decoder.close();
       }
+      console.warn("The video feed websocket was closed: " + ev.reason)
+    }
 
-      if (value.byteLength >= 32767) {
-        this.bufferInUse = true;
-      }
+    this.timeout = setTimeout(() => {
+      this.timedOut();
+    }, 6000)
 
-      if (this.bufferInUse) {
-        if (isStartFrame) {
-          this.currentBufferIsKeyFrame = isKeyFrame;
-        }
-        this.largeBuffers.push(this.buffer);
-      } else if (isStartFrame) {
-        await this.processMessage(this.buffer, isKeyFrame);
-      } else {
-        console.error("Video processing: malformed message received");
-      }
+  }
+
+  setUpWebTransportConnection() {
+    this.webTransportClient = new UniStreamWebTransportClient(this.url, this.onStreamMessage)
+    if (this.certBase64 === "")
+      this.webTransportClient.connect().then(() => {
+        console.log("Connected");
+      });
+    else
+      this.webTransportClient.connect(this.certBase64).then(() => {
+        console.log("Connected");
+      });
+  }
+
+  resetTimeout() {
+    clearTimeout(this.timeout);
+    this.timeout = setTimeout(() => {
+      this.timedOut();
+    }, 1000)
+  }
+
+  timedOut() {
+    if (this.configSupported && this.configSupported.supported) {
+      console.error("Video feed from websocket has stopped ...");
+      if (this.ws)
+        this.ws.close();
+      if (this.decoder)
+        this.decoder.close()
     }
   }
 }
