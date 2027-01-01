@@ -76,7 +76,6 @@ chown -R tomcat:security-cam /var/log/security-cam
 chown -R tomcat:tomcat /var/log/tomcat11
 # Make the following scripts executable
 chmod +x /etc/security-cam/install-cert.sh
-chmod +x /etc/security-cam/processmotionrecordings.sh || true
 chmod +x /etc/security-cam/productKeyGen.sh || true
 
 sudo -u tomcat python3 -m venv .  # Create Python3 virtual environment

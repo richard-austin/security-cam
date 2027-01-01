@@ -32,7 +32,6 @@ git clone git@github.com:richard-austin/security-cam.git
 cd security-cam
 ```
 * Ensure that the directories /var/security-cam and /etc/security-cam exist and are owned by the user running the application.
-* Copy the script processmotionrecordings.sh from security-cam/xtrn-scripts-and-config to /etc/security-cam.
 * Create the keys for config file password encryption (see below).
 ```bash
 cd /etc/security-cam/
