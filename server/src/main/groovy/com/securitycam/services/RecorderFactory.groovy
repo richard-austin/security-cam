@@ -189,21 +189,21 @@ class FileCleaner {
      * @param dir : Directory to delete old files from.
      */
     void removeOldest(String dir) {
-        Path directory = Paths.get(dir);
-        Instant cutoff = Instant.now().minus(21, ChronoUnit.DAYS);
+        Path directory = Paths.get(dir)
+        Instant cutoff = Instant.now().minus(21, ChronoUnit.DAYS)
 
         try (java.util.stream.Stream<Path> files = Files.list(directory)) {
             files.filter(Files::isRegularFile) // Only target files, not folders
                     .filter(path -> isOlderThan(path, cutoff))
-                    .forEach(file -> deleteFile(file));
+                    .forEach(file -> deleteFile(file))
         } catch (IOException e) {
-            e.printStackTrace();
+            e.printStackTrace()
         }
     }
 
     private boolean isOlderThan(Path path, Instant cutoff) {
         try {
-            return Files.getLastModifiedTime(path).toInstant().isBefore(cutoff);
+            return Files.getLastModifiedTime(path).toInstant().isBefore(cutoff)
         } catch (IOException e) {
             logService.cam.error("${e.getClass().getName()} in isOlderThan: ${e.getMessage()}: Could not read timestamp for: " + path)
             return false
