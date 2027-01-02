@@ -523,7 +523,7 @@ class UtilsService {
         <a href="https://openjdk.org/" target="_blank">Java OpenJDK</a>
         <hr>
         <h3>org.bytedeco:javacv 1.5.14</h3>
-        <a href=https://github.com/bytedeco/javacv" target="_blank">JavaCV</a>
+        <a href="https://github.com/bytedeco/javacv" target="_blank">JavaCV</a>
         <hr>
         <h3>Onvif for Java</h3>
         <a href="https://github.com/fpompermaier/onvif" target="_blank">Onvif for Java</a>

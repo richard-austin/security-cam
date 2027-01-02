@@ -1,8 +1,8 @@
 plugins {
     id 'groovy'
     id 'war'
-    id "org.springframework.boot" version "4.0.6"
-    id 'io.spring.dependency-management' version '1.1.6'
+    id "org.springframework.boot" version "4.2.1"
+    id 'io.spring.dependency-management' version '1.1.7'
 //    id("com.github.erdi.webdriver-binaries") version "3.2"
 }
 
@@ -36,9 +36,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.apache.groovy:groovy'
     implementation 'org.apache.groovy:groovy-json:4.0.23'
-    implementation 'org.springframework.boot:spring-boot-starter-websocket:4.0.1'
-    implementation 'org.springframework.boot:spring-boot-starter-validation:4.0.1'
-    implementation "org.springframework:spring-core:7.0.7"
+    implementation("org.springframework.boot:spring-boot-starter-websocket:4.2.1")
+    implementation 'org.springframework.boot:spring-boot-starter-validation:4.2.1'
+    implementation "org.springframework:spring-core:7.1.1"
     implementation 'org.projectlombok:lombok:1.18.34'
 
     implementation project(':onvif-java')
@@ -47,8 +47,8 @@ dependencies {
     implementation 'com.h2database:h2:2.2.224'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
-    implementation 'org.springframework.security:spring-security-core:7.1.1'
-    implementation 'org.springframework.security:spring-security-web:7.1.1'
+    implementation 'org.springframework.security:spring-security-core:7.2.1'
+    implementation 'org.springframework.security:spring-security-web:7.2.1'
     implementation 'org.springframework.security:spring-security-config:7.0.5'
     implementation 'jakarta.annotation:jakarta.annotation-api:3.0.0'
     implementation 'org.springframework.security:spring-security-crypto:7.1.1'
@@ -57,7 +57,7 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-configuration-processor:4.0.6'
-    implementation 'io.netty:netty-all:4.2.5.Final'
+    implementation 'io.netty:netty-all:4.2.22.Final'
     implementation 'javax.sdp:nist-sdp:1.0'
     implementation 'com.google.code.gson:gson:2.10'
 
@@ -71,7 +71,7 @@ dependencies {
     // Onvif dependencies
     compileOnly "org.apache.cxf:cxf-rt-transports-http-jetty:${project.property('cxfVersion')}"
     // Source: https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-databind
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
+    implementation('com.fasterxml.jackson.core:jackson-databind:2.23.1')
     // Required for cxf version 4.0.5
 //    compileOnly 'org.checkerframework:checker-qual:3.48.2'
 //    compileOnly 'com.google.errorprone:error_prone_annotations:2.36.0'
@@ -89,10 +89,10 @@ dependencies {
     compileOnly 'org.apache.commons:commons-lang3:3.18.0'
     implementation 'commons-codec:commons-codec:1.13'
     implementation 'commons-io:commons-io:2.14.0'
-    implementation 'org.apache.activemq:activemq-broker:6.3.3'
+    implementation 'org.apache.activemq:activemq-broker:6.4.1'
 
     // Updated to fix the older version (2.2.3) breaking email
-    implementation 'org.apache.wss4j:wss4j-ws-security-common:4.0.2'
+    implementation 'org.apache.wss4j:wss4j-ws-security-common:4.0.3'
     implementation 'org.opensaml:opensaml-xacml-impl:4.3.0'
     implementation 'org.apache.httpcomponents:httpclient:4.5.13'
     // Filtered automatically to ONLY linux-arm64 and linux-x86_64

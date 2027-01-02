@@ -127,6 +127,11 @@ class RtspClient {
                                     recorder.setSampleRate(targetSampleRate)
                                     recorder.setAudioChannels(1)
                                     recorder.setAudioCodec(encoding == "PCMU" ? avcodec.AV_CODEC_ID_PCM_MULAW : avcodec.AV_CODEC_ID_PCM_ALAW)
+                                    recorder.setOption("payload_type", encoding == "PCMU" ? "0" : "8")
+                                    int payloadBytes = (int) (targetSampleRate / 50) // 160 bytes at 8kHz, 320 bytes at 16kHz
+                                    recorder.setOption("pkt_size", String.valueOf(12 + payloadBytes))
+                                    recorder.setOption("rtpflags", "skip_rtcp")
+                                    recorder.setOption("flush_packets", "1")
 
                                     recorder.start()
                                     logService.cam.info("Recorder started with sampleRate=${recorder.getSampleRate()}")
